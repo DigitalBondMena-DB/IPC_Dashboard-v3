@@ -68,7 +68,7 @@ export class FormCascadeUtil {
 
     fields.forEach((field) => {
       if ((field.type === 'select' || field.type === 'multiselect') && payload[field.key] !== undefined) {
-        let value = payload[field.key];
+        const value = payload[field.key];
         const sendAs = field.sendAs || 'array';
 
         // 1. Handle "Select All" logic

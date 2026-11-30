@@ -1,6 +1,6 @@
-<div class="page-header flex items-center justify-between py-6 px-layout-x bg-white">
+<div class="page-header flex items-center justify-between gap-4 py-6 px-layout-x bg-white">
   <div class="header-left gap-4 2xl:gap-10">
-    <app-top-bar-breadcrumb />
+    <app-top-bar-breadcrumb class="min-w-0" />
     @if (showSearch()) {
       <div class="search-container">
         <lucide-angular [img]="searchIcon" [size]="18" class="search-icon" />
@@ -13,19 +13,20 @@
       </div>
     }
     @if (showDateFilter()) {
-      <div class="relative inline-block">
+      <div class="relative min-w-0 flex-[0_1_180px]">
         <!-- Filter Button -->
-        <div>
+        <div class="relative">
           <input
+            readonly
             (click)="toggleDateDropdown()"
             placeholder="Date"
-            class="flex items-center gap-2 px-4 py-2 text-gray-703 border border-gray-700 rounded-lg transition bg-white"
-            [value]="selectedRange()?.chosenLabel"
+            class="w-full min-w-0 flex items-center gap-2 px-4 py-2 pe-8 text-gray-703 border border-gray-700 rounded-lg transition bg-white cursor-pointer"
+            [value]="selectedRange()?.chosenLabel || ''"
           />
           <lucide-angular
             [img]="calendarIcon"
             [size]="18"
-            class="absolute inset-e-2 top-1/2 -translate-y-1/2 text-gray-704"
+            class="pointer-events-none absolute inset-e-2 top-1/2 -translate-y-1/2 text-gray-704"
           />
         </div>
 
@@ -55,7 +56,7 @@
       </div>
     }
   </div>
-  <div class="flex items-center gap-3">
+  <div class="flex items-center gap-3 shrink-0">
     <div class="header-right flex items-center gap-3">
       <app-b-notification />
       @if (showCreateButton() && isAuthorizedToCreate()) {
@@ -65,7 +66,7 @@
         </button>
       }
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-3 shrink-0">
       <p-avatar
         [image]="userLogo()?.url || 'assets/images/shared/user-avatar.png'"
         shape="circle"

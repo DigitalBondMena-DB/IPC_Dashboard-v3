@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { SurveyStructureStateService } from './survey-structure.state';
@@ -12,7 +12,7 @@ import { SurveyStructureStateService } from './survey-structure.state';
   `,
   providers: [SurveyStructureStateService]
 })
-export class SurveyStructureComponent {
+export class SurveyStructureComponent implements OnInit {
   private readonly state = inject(SurveyStructureStateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

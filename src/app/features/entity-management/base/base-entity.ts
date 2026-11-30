@@ -14,7 +14,7 @@ export abstract class BaseEntity {
   transformResponse(data: any): any {
     if (!data) return {};
     const fields = this.getFormFields(true);
-    let transformed = FormCascadeUtil.transformResponse(data, fields);
+    const transformed = FormCascadeUtil.transformResponse(data, fields);
 
     this.applyParentIdsDefaultFallback(transformed, data);
     
@@ -24,7 +24,7 @@ export abstract class BaseEntity {
   // Prepares the payload before submitting to the API
   preparePayload(formData: any): any {
     const fields = this.getFormFields(true);
-    let payload = FormCascadeUtil.preparePayload(formData, fields);
+    const payload = FormCascadeUtil.preparePayload(formData, fields);
 
     // Handle image fields: only send if it's a new file (File/Blob)
     fields.forEach((field: any) => {

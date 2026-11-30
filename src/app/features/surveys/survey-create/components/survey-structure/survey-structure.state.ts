@@ -153,8 +153,8 @@ export class SurveyStructureStateService implements OnDestroy {
 
   createDomainFormGroup(
     data: any = {},
-    parentIsNa: boolean = false,
-    parentAsksDept: boolean = false,
+    parentIsNa = false,
+    parentAsksDept = false,
   ): FormGroup {
     const titleValue = data.title || '';
     const subdomainsData = data.sub_domains || data.children || [];

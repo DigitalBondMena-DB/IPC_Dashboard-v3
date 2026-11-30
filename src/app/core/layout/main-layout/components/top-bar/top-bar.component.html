@@ -1,13 +1,9 @@
-<header class="flex items-center justify-between">
-  <div class="flex items-center">
+<header class="flex items-center justify-between min-w-0">
+  <div class="flex items-center min-w-0">
     @if (activeBreadcrumb(); as breadcrumb) {
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 min-w-0">
         <span
-          class="text-gray-300 font-medium text-lg truncate 2xl:max-w-[50px] inline-block"
-          [class]="{
-            'max-w-[150px]': breadcrumb.item !== 'Surveys' && !breadcrumb.parent,
-            'max-w-[50px]': breadcrumb.item === 'Surveys' || breadcrumb.parent,
-          }"
+          class="text-gray-300 font-medium text-lg truncate min-w-0 shrink-[2] inline-block"
           [pTooltip]="breadcrumb.section"
           tooltipPosition="bottom"
           >{{ breadcrumb.section }}</span
@@ -15,7 +11,7 @@
         @if (breadcrumb.parent) {
           <lucide-angular [img]="ChevronsRight" [size]="24" class="text-gray-300 flex-shrink-0" />
           <span
-            class="text-gray-300 font-medium text-lg truncate max-w-[100px] 2xl:max-w-[160px] inline-block"
+            class="text-gray-300 font-medium text-lg truncate min-w-0 shrink-[2] inline-block"
             [pTooltip]="breadcrumb.parent"
             tooltipPosition="bottom"
             >{{ breadcrumb.parent }}</span
@@ -23,11 +19,7 @@
         }
         <lucide-angular [img]="ChevronsRight" [size]="24" class="text-gray-300 flex-shrink-0" />
         <span
-          class="text-[#1C398F] font-semibold text-[28px] truncate 2xl:max-w-[180px] inline-block"
-          [class]="{
-            'max-w-[180px]': breadcrumb.item !== 'Surveys' && !breadcrumb.parent,
-            'max-w-[50px]': breadcrumb.item === 'Surveys' || breadcrumb.parent,
-          }"
+          class="text-[#1C398F] font-semibold text-[28px] truncate min-w-0 inline-block"
           [pTooltip]="breadcrumb.item"
           tooltipPosition="bottom"
           >{{ breadcrumb.item }}</span

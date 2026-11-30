@@ -167,7 +167,7 @@ export abstract class BaseIdComponent {
     const values = this.formValues();
 
     return rawFields.map((field) => {
-      let overrides: any = {};
+      const overrides: any = {};
 
       if (field.dataPath && s[field.key]) {
         const state = s[field.key];

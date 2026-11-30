@@ -83,7 +83,7 @@ export abstract class BaseUser {
     if (!data) return {};
     const type = this.userType;
     const fields = this.getFormFields(true);
-    let transformed = FormCascadeUtil.transformResponse(data, fields);
+    const transformed = FormCascadeUtil.transformResponse(data, fields);
 
     // Apply specific conversions based on what type this user instance represents natively
     if (type === API_CONFIG.ENDPOINTS.USERS.TYPE.HOSPITAL) {
@@ -108,7 +108,7 @@ export abstract class BaseUser {
   // Hook for reshaping payload before saving
   preparePayload(formData: any): any {
     const fields = this.getFormFields(true);
-    let payload = FormCascadeUtil.preparePayload(formData, fields);
+    const payload = FormCascadeUtil.preparePayload(formData, fields);
 
     // Common standard entity extraction for single assignment hierarchy
     if (formData.hospital_id) {

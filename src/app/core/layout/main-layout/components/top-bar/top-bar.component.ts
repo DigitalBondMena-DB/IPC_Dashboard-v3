@@ -43,7 +43,7 @@ export class TopBarBreadcrumbComponent {
     let foundItem = '';
     let longestMatch = '';
 
-    const checkMatch = (link: string | undefined, label: string, parentLabel: string = '') => {
+    const checkMatch = (link: string | undefined, label: string, parentLabel = '') => {
       if (link && url.includes(link) && link.length > longestMatch.length) {
         longestMatch = link;
         foundSection = currentSection;

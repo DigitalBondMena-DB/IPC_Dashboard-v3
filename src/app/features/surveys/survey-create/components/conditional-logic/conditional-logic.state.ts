@@ -117,7 +117,7 @@ export class ConditionalLogicStateService {
 
   processSurveyData(data: any) {
     const nodes: TreeNode[] = [];
-    let allQs: any[] = [];
+    const allQs: any[] = [];
 
     if (data.domains) {
       data.domains.forEach((d: any) => {

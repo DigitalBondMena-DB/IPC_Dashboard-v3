@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, Router, ActivatedRoute } from '@angular/router';
 import { SurveyStepsComponent } from './components/survey-steps/survey-steps.component';
@@ -46,7 +46,7 @@ import { SurveyService } from '../services/survey.service';
     `,
   ],
 })
-export class SurveyCreateComponent {
+export class SurveyCreateComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly surveyService = inject(SurveyService);

@@ -123,7 +123,7 @@ export class SurveySetupComponent extends BaseIdComponent {
 
   onSubmit(data: any) {
     this.isSubmitting.set(true);
-    let payload = FormCascadeUtil.preparePayload(data, this.rawFields);
+    const payload = FormCascadeUtil.preparePayload(data, this.rawFields);
 
     // Custom survey deadline handling
     const deadlineHours = payload.deadline_hours ? parseInt(payload.deadline_hours, 10) : 0;
