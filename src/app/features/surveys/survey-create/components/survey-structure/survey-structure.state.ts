@@ -254,11 +254,14 @@ export class SurveyStructureStateService implements OnDestroy {
   }
 
   onNodeBlur(node: FormGroup) {
+    let hasChanges = false;
     const currentTitle = node.get('title')?.value?.trim();
+    const lastTitle = node.get('lastTitle')?.value || '';
     if (!currentTitle) {
-      node.get('title')?.setValue(node.get('lastTitle')?.value || '');
-    } else if (node.get('lastTitle')?.value !== currentTitle) {
+      node.get('title')?.setValue(lastTitle);
+    } else if (lastTitle !== currentTitle) {
       node.get('lastTitle')?.setValue(currentTitle);
+      hasChanges = true;
     }
 
     if (this.weightingType() === 'manual') {
@@ -279,11 +282,17 @@ export class SurveyStructureStateService implements OnDestroy {
           weightCtrl.setValue(fallbackWeight);
         } else {
           weightCtrl.setValue(parsed, { emitEvent: false });
-          lastWeightCtrl?.setValue(parsed, { emitEvent: false });
+          if (Number(lastWeightCtrl?.value) !== parsed) {
+            lastWeightCtrl?.setValue(parsed, { emitEvent: false });
+            hasChanges = true;
+          }
         }
       }
     }
-    this.syncDomains();
+
+    if (hasChanges) {
+      this.syncDomains();
+    }
   }
 
   syncDomains() {
