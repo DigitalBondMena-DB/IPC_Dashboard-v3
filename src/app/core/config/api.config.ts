@@ -1,5 +1,5 @@
 export const API_CONFIG = {
-  BASE_URL: 'https://ipc-v2.mshmohm.com/api/admin/',
+  BASE_URL: 'https://ipc.mshmohm.com/api/admin/',
   ENDPOINTS: {
     LOGIN: 'login',
     HOME: 'home',
