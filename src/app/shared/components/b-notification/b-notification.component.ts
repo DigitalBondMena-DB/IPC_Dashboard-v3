@@ -2,18 +2,25 @@ import {
   Component,
   ChangeDetectionStrategy,
   signal,
+  computed,
   effect,
   inject,
   DestroyRef,
   OnInit,
   OnDestroy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { LucideAngularModule, Bell } from 'lucide-angular';
+import { CommonModule, DatePipe } from '@angular/common';
+import {
+  LucideAngularModule,
+  Bell,
+  BellOff,
+  Clock,
+  ChevronRight,
+  X,
+} from 'lucide-angular';
 import { NotificationsService, Notification } from '@/core/services/notifications.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { DatePipe } from '@angular/common';
 
 @Component({
   selector: 'app-b-notification',
@@ -29,10 +36,25 @@ export class BNotificationComponent implements OnInit, OnDestroy {
   private destroyRef = inject(DestroyRef);
 
   readonly bellIcon = Bell;
+  readonly bellOffIcon = BellOff;
+  readonly clockIcon = Clock;
+  readonly chevronRightIcon = ChevronRight;
+  readonly closeIcon = X;
 
   isDropdownOpen = signal<boolean>(false);
+  isLoading = signal<boolean>(false);
+  activeFilter = signal<'all' | 'unread'>('all');
   notifications = signal<Notification[]>([]);
   unreadCount = signal<number>(0);
+
+  readonly listUnreadCount = computed(
+    () => this.notifications().filter((n) => !n.is_read).length,
+  );
+
+  readonly filteredNotifications = computed(() => {
+    const items = this.notifications();
+    return this.activeFilter() === 'unread' ? items.filter((n) => !n.is_read) : items;
+  });
 
   private unreadCountPollingInterval: number | null = null;
 
@@ -67,7 +89,12 @@ export class BNotificationComponent implements OnInit, OnDestroy {
     this.isDropdownOpen.set(false);
   }
 
+  setFilter(filter: 'all' | 'unread'): void {
+    this.activeFilter.set(filter);
+  }
+
   private loadNotifications(): void {
+    this.isLoading.set(this.notifications().length === 0);
     this.notificationsService
       .getNotifications()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -77,9 +104,11 @@ export class BNotificationComponent implements OnInit, OnDestroy {
           // Update unread count from notifications
           const unreadNotifications = response.data.filter((n) => !n.is_read);
           this.unreadCount.set(unreadNotifications.length);
+          this.isLoading.set(false);
         },
         error: (error) => {
           console.error('Failed to load notifications:', error);
+          this.isLoading.set(false);
         },
       });
   }
