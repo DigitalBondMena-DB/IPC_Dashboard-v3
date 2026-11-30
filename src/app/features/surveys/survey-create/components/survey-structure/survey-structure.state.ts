@@ -170,6 +170,7 @@ export class SurveyStructureStateService implements OnDestroy {
       id: [data.id || null],
       title: [titleValue, Validators.required],
       weight: [data.weight || 1],
+      lastWeight: [data.lastWeight !== undefined ? data.lastWeight : (data.weight || 1)],
       remaining_weight: [data.remaining_weight ?? null],
       isExpanded: [data.isExpanded !== undefined ? data.isExpanded : true],
       lastTitle: [data.lastTitle !== undefined ? data.lastTitle : titleValue],
@@ -221,6 +222,19 @@ export class SurveyStructureStateService implements OnDestroy {
     this.syncDomains();
   }
 
+  getRemainingWeight(node: FormGroup, overrideWeight?: number): number {
+    const parent = node.parent;
+    const siblings = parent instanceof FormArray ? parent.controls : [node];
+    const totalWeight = siblings.reduce((sum, ctrl) => {
+      const raw =
+        ctrl === node && overrideWeight !== undefined
+          ? overrideWeight
+          : Number(ctrl.get('weight')?.value);
+      return sum + (Number.isFinite(raw) && raw > 0 ? raw : 0);
+    }, 0);
+    return Math.round((100 - totalWeight) * 100) / 100;
+  }
+
   onNodeBlur(node: FormGroup) {
     const currentTitle = node.get('title')?.value?.trim();
     if (!currentTitle) {
@@ -231,8 +245,25 @@ export class SurveyStructureStateService implements OnDestroy {
 
     if (this.weightingType() === 'manual') {
       const weightCtrl = node.get('weight');
-      if (weightCtrl && weightCtrl.value < 1) {
-        weightCtrl.setValue(1);
+      const lastWeightCtrl = node.get('lastWeight');
+      if (weightCtrl) {
+        const rawVal = weightCtrl.value;
+        const parsed = rawVal === null || rawVal === '' ? NaN : Number(rawVal);
+        const fallbackWeight =
+          lastWeightCtrl && Number.isFinite(Number(lastWeightCtrl.value)) && Number(lastWeightCtrl.value) >= 1
+            ? Number(lastWeightCtrl.value)
+            : 1;
+
+        if (!Number.isFinite(parsed) || parsed < 1) {
+          const candidate = this.getRemainingWeight(node, 1) >= 0 ? 1 : fallbackWeight;
+          weightCtrl.setValue(candidate);
+          lastWeightCtrl?.setValue(candidate, { emitEvent: false });
+        } else if (this.getRemainingWeight(node) < 0) {
+          weightCtrl.setValue(fallbackWeight);
+        } else {
+          weightCtrl.setValue(parsed, { emitEvent: false });
+          lastWeightCtrl?.setValue(parsed, { emitEvent: false });
+        }
       }
     }
     this.syncDomains();

@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { ReactiveFormsModule, FormsModule, FormGroup } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule, FormGroup, FormArray } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TooltipModule } from 'primeng/tooltip';
 import {
   LucideAngularModule,
@@ -11,9 +12,21 @@ import {
   LayoutGrid,
   Pencil,
   Copy,
+  TriangleAlert,
 } from 'lucide-angular';
 import { SurveyStructureStateService } from '../../survey-structure.state';
 import { BCheckboxComponent } from '@/shared/components/b-checkbox/b-checkbox.component';
+
+export interface WeightWarningItem {
+  type: 'overall' | 'domain';
+  badge?: string;
+  label: string;
+  currentTotal: number;
+  remaining: number;
+  focusPath: string;
+  focusNode: FormGroup;
+  ancestors: FormGroup[];
+}
 
 @Component({
   selector: 'app-structure-tree',
@@ -33,6 +46,7 @@ export class StructureTreeComponent {
   readonly state = inject(SurveyStructureStateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   readonly plusIcon = Plus;
   readonly trashIcon = Trash2;
@@ -40,6 +54,40 @@ export class StructureTreeComponent {
   readonly domainIcon = LayoutGrid;
   readonly pencilIcon = Pencil;
   readonly copyIcon = Copy;
+  readonly alertIcon = TriangleAlert;
+
+  readonly focusedWeightNode = signal<FormGroup | null>(null);
+  readonly showWeightWarningModal = signal(false);
+  private readonly weightInputTick = signal(0);
+  private readonly formValueSignal = toSignal(this.state.structureForm.valueChanges, {
+    initialValue: null,
+  });
+
+  readonly weightWarnings = computed<WeightWarningItem[]>(() => {
+    this.formValueSignal();
+    this.weightInputTick();
+    if (this.weightingType() !== 'manual' || this.domains.length === 0) {
+      return [];
+    }
+
+    const warnings: WeightWarningItem[] = [];
+    const rootSum = this.sumWeights(this.domains);
+    const rootRemaining = Math.round((100 - rootSum) * 100) / 100;
+    if (rootRemaining !== 0) {
+      warnings.push({
+        type: 'overall',
+        label: 'Overall Domains',
+        currentTotal: Math.round(rootSum * 100) / 100,
+        remaining: rootRemaining,
+        focusPath: '0',
+        focusNode: this.domains.at(0) as FormGroup,
+        ancestors: [],
+      });
+    }
+
+    this.collectDomainWeightWarnings(this.domains, [], [], warnings);
+    return warnings;
+  });
 
   get domains() {
     return this.state.domains;
@@ -81,6 +129,93 @@ export class StructureTreeComponent {
     this.state.onNodeBlur(node);
   }
 
+  onWeightFocus(node: FormGroup) {
+    this.focusedWeightNode.set(node);
+  }
+
+  onWeightInput() {
+    this.weightInputTick.update((v) => v + 1);
+  }
+
+  onWeightBlur(node: FormGroup) {
+    if (this.focusedWeightNode() === node) {
+      this.focusedWeightNode.set(null);
+    }
+    this.onNodeBlur(node);
+    this.weightInputTick.update((v) => v + 1);
+  }
+
+  isWeightFocused(node: FormGroup): boolean {
+    return this.focusedWeightNode() === node;
+  }
+
+  getRemainingWeight(node: FormGroup): number {
+    this.weightInputTick();
+    return this.state.getRemainingWeight(node);
+  }
+
+  focusIncompleteDomain(warning: WeightWarningItem) {
+    warning.ancestors.forEach((ancestor) => {
+      ancestor.get('isExpanded')?.setValue(true);
+    });
+    this.focusedWeightNode.set(warning.focusNode);
+    this.weightInputTick.update((v) => v + 1);
+
+    setTimeout(() => {
+      const inputEl = this.elementRef.nativeElement.querySelector(
+        `input[data-weight-path="${warning.focusPath}"]`,
+      ) as HTMLInputElement | null;
+      if (inputEl) {
+        inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        inputEl.focus();
+      }
+    }, 0);
+  }
+
+  private sumWeights(arr: FormArray): number {
+    return arr.controls.reduce((sum, ctrl) => {
+      const val = Number(ctrl.get('weight')?.value);
+      return sum + (Number.isFinite(val) && val > 0 ? val : 0);
+    }, 0);
+  }
+
+  private collectDomainWeightWarnings(
+    arr: FormArray,
+    pathIds: number[],
+    ancestors: FormGroup[],
+    warnings: WeightWarningItem[],
+  ) {
+    arr.controls.forEach((ctrl, index) => {
+      const node = ctrl as FormGroup;
+      const subdomains = this.getSubdomains(node);
+      if (subdomains && subdomains.length > 0) {
+        const subSum = this.sumWeights(subdomains);
+        const subRemaining = Math.round((100 - subSum) * 100) / 100;
+        if (subRemaining !== 0) {
+          const level = pathIds.length;
+          const badge = this.createBadge(level, index, pathIds);
+          const title = node.get('title')?.value?.trim();
+          warnings.push({
+            type: 'domain',
+            badge,
+            label: title || badge,
+            currentTotal: Math.round(subSum * 100) / 100,
+            remaining: subRemaining,
+            focusPath: pathIds.concat(index, 0).join('-'),
+            focusNode: subdomains.at(0) as FormGroup,
+            ancestors: [...ancestors, node],
+          });
+        }
+        this.collectDomainWeightWarnings(
+          subdomains,
+          pathIds.concat(index),
+          [...ancestors, node],
+          warnings,
+        );
+      }
+    });
+  }
+
   syncDomains() {
     this.state.syncDomains();
   }
@@ -112,9 +247,23 @@ export class StructureTreeComponent {
   }
 
   goToConfirmation() {
-    if (this.isStructureValid()) {
-      this.router.navigate(['../graded-review'], { relativeTo: this.route });
+    if (!this.isStructureValid()) {
+      return;
     }
+    if (this.weightWarnings().length > 0) {
+      this.showWeightWarningModal.set(true);
+      return;
+    }
+    this.router.navigate(['../graded-review'], { relativeTo: this.route });
+  }
+
+  confirmProceedToNextStep() {
+    this.showWeightWarningModal.set(false);
+    this.router.navigate(['../graded-review'], { relativeTo: this.route });
+  }
+
+  cancelProceedToNextStep() {
+    this.showWeightWarningModal.set(false);
   }
 
   createBadge(level: number, index: number, pathIds: number[] = []): string {

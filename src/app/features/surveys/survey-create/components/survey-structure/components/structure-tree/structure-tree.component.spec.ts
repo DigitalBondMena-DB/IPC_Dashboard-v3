@@ -36,6 +36,7 @@ describe('StructureTreeComponent', () => {
       addSubdomain: jasmine.createSpy('addSubdomain'),
       removeSubdomain: jasmine.createSpy('removeSubdomain'),
       onNodeBlur: jasmine.createSpy('onNodeBlur'),
+      getRemainingWeight: jasmine.createSpy('getRemainingWeight').and.returnValue(0),
       syncDomains: jasmine.createSpy('syncDomains'),
       toggleDomainNa: jasmine.createSpy('toggleDomainNa'),
       toggleAsksDepartment: jasmine.createSpy('toggleAsksDepartment'),
@@ -175,6 +176,201 @@ describe('StructureTreeComponent', () => {
       mockState.isStructureValid.set(false);
       component.goToConfirmation();
       expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Manual Weight Focus & Remaining Display', () => {
+    it('should show remaining percentage under input only when focused, turn red if exceeded, and hide on blur', () => {
+      mockState.weightingType.set('manual');
+      const d1 = fb.group({
+        id: [1],
+        title: ['Domain 1'],
+        weight: [40],
+        lastWeight: [40],
+        allow_na: [false],
+        asks_department: [false],
+        isExpanded: [true],
+        questions: fb.array([]),
+        sub_domains: fb.array([]),
+      });
+      const d2 = fb.group({
+        id: [2],
+        title: ['Domain 2'],
+        weight: [30],
+        lastWeight: [30],
+        allow_na: [false],
+        asks_department: [false],
+        isExpanded: [true],
+        questions: fb.array([]),
+        sub_domains: fb.array([]),
+      });
+      (mockState.domains as FormArray).push(d1);
+      (mockState.domains as FormArray).push(d2);
+
+      mockState.getRemainingWeight.and.callFake((node: FormGroup) => {
+        const siblings = (node.parent as FormArray).controls;
+        const total = siblings.reduce((s, c) => s + Number(c.get('weight')?.value || 0), 0);
+        return 100 - total;
+      });
+
+      fixture.detectChanges();
+
+      // Not focused: Remaining label should not be rendered
+      expect(fixture.nativeElement.textContent).not.toContain('Remaining:');
+
+      const weightInputs: NodeListOf<HTMLInputElement> =
+        fixture.nativeElement.querySelectorAll('input[type="number"]');
+      expect(weightInputs.length).toBe(2);
+
+      // Focus first domain weight input -> shows Remaining: 30% in green
+      weightInputs[0].dispatchEvent(new FocusEvent('focus'));
+      fixture.detectChanges();
+
+      let remainingEl: HTMLElement | null =
+        fixture.nativeElement.querySelector('span.text-green-600');
+      expect(remainingEl).toBeTruthy();
+      expect(remainingEl?.textContent?.trim()).toBe('Remaining: 30%');
+
+      // Type value exceeding limit -> shows Remaining: -10% in red
+      d1.get('weight')?.setValue(80);
+      weightInputs[0].dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      remainingEl = fixture.nativeElement.querySelector('span.text-red-500');
+      expect(remainingEl).toBeTruthy();
+      expect(remainingEl?.textContent?.trim()).toBe('Remaining: -10%');
+
+      // Blur -> hides Remaining label and calls onNodeBlur
+      weightInputs[0].dispatchEvent(new FocusEvent('blur'));
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).not.toContain('Remaining:');
+      expect(mockState.onNodeBlur).toHaveBeenCalledWith(d1);
+    });
+
+    it('should show warnings for incomplete overall and subdomain weights, expand & focus on link click, and confirm before Next Step', () => {
+      mockState.weightingType.set('manual');
+      mockState.isStructureValid.set(true);
+
+      const sub1 = fb.group({
+        id: [11],
+        title: ['Sub 1'],
+        weight: [60],
+        lastWeight: [60],
+        allow_na: [false],
+        asks_department: [false],
+        isExpanded: [true],
+        questions: fb.array([]),
+        sub_domains: fb.array([]),
+      });
+      const d1 = fb.group({
+        id: [1],
+        title: ['Domain 1'],
+        weight: [40],
+        lastWeight: [40],
+        allow_na: [false],
+        asks_department: [false],
+        isExpanded: [false], // collapsed initially!
+        questions: fb.array([]),
+        sub_domains: fb.array([sub1]),
+      });
+      const d2 = fb.group({
+        id: [2],
+        title: ['Domain 2'],
+        weight: [30],
+        lastWeight: [30],
+        allow_na: [false],
+        asks_department: [false],
+        isExpanded: [true],
+        questions: fb.array([]),
+        sub_domains: fb.array([]),
+      });
+
+      (mockState.domains as FormArray).push(d1);
+      (mockState.domains as FormArray).push(d2);
+      fixture.detectChanges();
+
+      const warnings = component.weightWarnings();
+      expect(warnings.length).toBe(2);
+      expect(warnings[0].type).toBe('overall');
+      expect(warnings[0].remaining).toBe(30);
+      expect(warnings[1].type).toBe('domain');
+      expect(warnings[1].badge).toBe('D1');
+      expect(warnings[1].remaining).toBe(40);
+
+      expect(fixture.nativeElement.textContent).toContain('Overall domains weight is incomplete');
+      expect(fixture.nativeElement.textContent).toContain('D1');
+      expect(fixture.nativeElement.textContent).toContain('Domain 1');
+
+      // Clicking "Open & Fix" expands collapsed Domain 1 and focuses sub1's weight input
+      const fixButtons = Array.from(
+        fixture.nativeElement.querySelectorAll('button'),
+      ) as HTMLButtonElement[];
+      const openAndFixBtn = fixButtons.find((b) => b.textContent?.trim() === 'Open & Fix');
+      expect(openAndFixBtn).toBeTruthy();
+
+      openAndFixBtn!.click();
+      fixture.detectChanges();
+
+      expect(d1.get('isExpanded')?.value).toBe(true);
+      expect(component.isWeightFocused(sub1)).toBe(true);
+
+      // Clicking Next Step opens warning modal instead of navigating immediately
+      component.goToConfirmation();
+      fixture.detectChanges();
+      expect(component.showWeightWarningModal()).toBe(true);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+
+      // Cancel closes modal without navigating
+      component.cancelProceedToNextStep();
+      expect(component.showWeightWarningModal()).toBe(false);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+
+      // Confirm navigates normally
+      component.goToConfirmation();
+      component.confirmProceedToNextStep();
+      expect(component.showWeightWarningModal()).toBe(false);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['../graded-review'], {
+        relativeTo: mockRoute,
+      });
+    });
+
+    it('should navigate directly when all domain and subdomain weights sum to 100%', () => {
+      mockState.weightingType.set('manual');
+      mockState.isStructureValid.set(true);
+
+      const sub1 = fb.group({
+        id: [11],
+        title: ['Sub 1'],
+        weight: [100],
+        lastWeight: [100],
+        allow_na: [false],
+        asks_department: [false],
+        isExpanded: [true],
+        questions: fb.array([]),
+        sub_domains: fb.array([]),
+      });
+      const d1 = fb.group({
+        id: [1],
+        title: ['Domain 1'],
+        weight: [100],
+        lastWeight: [100],
+        allow_na: [false],
+        asks_department: [false],
+        isExpanded: [true],
+        questions: fb.array([]),
+        sub_domains: fb.array([sub1]),
+      });
+      (mockState.domains as FormArray).push(d1);
+      fixture.detectChanges();
+
+      expect(component.weightWarnings().length).toBe(0);
+
+      component.goToConfirmation();
+      expect(component.showWeightWarningModal()).toBe(false);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['../graded-review'], {
+        relativeTo: mockRoute,
+      });
     });
   });
 });

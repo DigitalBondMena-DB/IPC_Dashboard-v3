@@ -730,4 +730,54 @@ describe('SurveyStructureStateService', () => {
       );
     });
   });
+
+  describe('Manual Weighting Remaining & Validation', () => {
+    it('should calculate remaining weight per level and revert to last valid weight on blur when limit exceeded', () => {
+      service.weightingType.set('manual');
+      service.patchDomains([
+        {
+          id: 1,
+          title: 'Domain 1',
+          weight: 40,
+          sub_domains: [
+            { id: 11, title: 'Sub 1', weight: 60, sub_domains: [] },
+            { id: 12, title: 'Sub 2', weight: 20, sub_domains: [] },
+          ],
+        },
+        {
+          id: 2,
+          title: 'Domain 2',
+          weight: 30,
+          sub_domains: [],
+        },
+      ]);
+
+      const d1 = service.domains.at(0) as FormGroup;
+      const d2 = service.domains.at(1) as FormGroup;
+      const sub1 = service.getSubdomains(d1).at(0) as FormGroup;
+
+      expect(service.getRemainingWeight(d1)).toBe(30);
+      expect(service.getRemainingWeight(sub1)).toBe(20);
+
+      // Valid update on d1 updates lastWeight
+      d1.get('weight')?.setValue(50);
+      expect(service.getRemainingWeight(d1)).toBe(20);
+      service.onNodeBlur(d1);
+      expect(d1.get('weight')?.value).toBe(50);
+      expect(d1.get('lastWeight')?.value).toBe(50);
+
+      // Exceeding 100% on d1 reverts to 50 on blur
+      d1.get('weight')?.setValue(80);
+      expect(service.getRemainingWeight(d1)).toBe(-10);
+      service.onNodeBlur(d1);
+      expect(d1.get('weight')?.value).toBe(50);
+
+      // Exceeding 100% on sub1 reverts to 60 on blur without affecting d1/d2
+      sub1.get('weight')?.setValue(90);
+      expect(service.getRemainingWeight(sub1)).toBe(-10);
+      service.onNodeBlur(sub1);
+      expect(sub1.get('weight')?.value).toBe(60);
+      expect(d2.get('weight')?.value).toBe(30);
+    });
+  });
 });
