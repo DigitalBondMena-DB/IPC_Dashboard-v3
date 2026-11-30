@@ -273,9 +273,8 @@ export class SurveyStructureStateService implements OnDestroy {
             : 1;
 
         if (!Number.isFinite(parsed) || parsed < 1) {
-          const candidate = this.getRemainingWeight(node, 1) >= 0 ? 1 : fallbackWeight;
-          weightCtrl.setValue(candidate);
-          lastWeightCtrl?.setValue(candidate, { emitEvent: false });
+          weightCtrl.setValue(fallbackWeight);
+          lastWeightCtrl?.setValue(fallbackWeight, { emitEvent: false });
         } else if (this.getRemainingWeight(node) < 0) {
           weightCtrl.setValue(fallbackWeight);
         } else {

@@ -146,10 +146,10 @@ export class BNotificationComponent implements OnInit, OnDestroy {
   }
 
   onNotificationClick(notification: Notification): void {
-    if (notification.link) {
-      this.router.navigate([notification.link]);
-    }
-    this.closeDropdown();
+    // if (notification.link) {
+    //   this.router.navigate([notification.link]);
+    // }
+    // this.closeDropdown();
   }
 
   formatDate(dateString: string): string {

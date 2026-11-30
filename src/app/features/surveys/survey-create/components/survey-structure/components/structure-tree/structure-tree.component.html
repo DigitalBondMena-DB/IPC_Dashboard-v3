@@ -199,7 +199,8 @@
           <app-b-checkbox [formControl]="domainNode.get('asks_department')" label="Ask Department"
             class="scale-75 -mt-3.5" (changed)="toggleAsksDepartment(domainNode, $event)" />
 
-          <input [formControl]="domainNode.get('title')" (blur)="onNodeBlur(domainNode)" placeholder="Enter name..."
+          <input [formControl]="domainNode.get('title')" (blur)="onNodeBlur(domainNode)"
+            (keydown.enter)="$any($event.target).blur()" placeholder="Enter name..."
             class="flex-1 bg-transparent border-none focus:outline-0 text-sm font-semibold text-black-400" />
         </div>
 
@@ -213,7 +214,8 @@
                 @let remaining = isFocused ? getRemainingWeight(domainNode) : 0;
                 <input type="number" min="1" max="100" [attr.data-weight-path]="pathIds.concat($index).join('-')"
                   [formControl]="domainNode.get('weight')" (focus)="onWeightFocus(domainNode)" (input)="onWeightInput()"
-                  (blur)="onWeightBlur(domainNode)" [class.border-red-500]="isFocused && remaining < 0"
+                  (blur)="onWeightBlur(domainNode)" (keydown.enter)="$any($event.target).blur()"
+                  [class.border-red-500]="isFocused && remaining < 0"
                   [class.border-gray-200]="!(isFocused && remaining < 0)"
                   class="w-16 px-2 py-1 border rounded text-center text-sm font-bold bg-white focus:outline-0 text-black-400" />
                 @if (isFocused) {
