@@ -1,0 +1,870 @@
+import { Injectable, inject, signal, effect, computed, OnDestroy } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { FormBuilder, FormGroup, FormArray, FormControl, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MessageService, TreeNode } from 'primeng/api';
+import { SurveyService } from '@features/surveys/services/survey.service';
+import { debounceTime, finalize } from 'rxjs';
+
+@Injectable()
+export class SurveyStructureStateService implements OnDestroy {
+  private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly surveyService = inject(SurveyService);
+  private readonly messageService = inject(MessageService);
+
+  readonly surveyId = signal<string | null>(null);
+  readonly isLoaded = signal(false);
+  readonly weightingType = signal<'manual' | 'question_count' | 'non_graded'>('question_count');
+  readonly surveyName = signal('');
+
+  // Track context for adding question
+  readonly activeNodeContext = signal<{
+    domain: FormGroup;
+    breadcrumbs: string[];
+    editIndex?: number;
+  } | null>(null);
+
+  readonly isEditMode = computed(() => this.activeNodeContext()?.editIndex !== undefined);
+
+  readonly structureForm: FormGroup = this.fb.group({
+    domains: this.fb.array([]),
+  });
+
+  readonly questionForm: FormGroup = this.fb.group({
+    text: ['', Validators.required],
+    description: ['', Validators.required],
+    options: this.fb.array([]),
+  });
+
+  // Tree node signals for graded questions step
+  readonly domainTreeNodes = computed(() => {
+    this.formValue(); // Track form changes
+    const nodes: TreeNode[] = [];
+    this.domains.controls.forEach((d, i) => {
+      const domain = d as FormGroup;
+      nodes.push(this.mapFormGroupToTreeNode(domain, [domain.get('title')?.value], 0));
+    });
+    return nodes;
+  });
+
+  readonly selectedGradedTreeNode = signal<any>(null);
+
+  private lastSyncedSnapshot: any[] = [];
+  private surveyResource: any;
+  private readonly persistedNaState = new Map<string | number, boolean>();
+  private readonly naDebounceTimers = new Map<string | number, any>();
+  private readonly naInFlight = new Set<string | number>();
+  private readonly persistedAsksDeptState = new Map<string | number, boolean>();
+  private readonly asksDeptDebounceTimers = new Map<string | number, any>();
+  private readonly asksDeptInFlight = new Set<string | number>();
+  private syncDebounceTimer: any = null;
+
+  constructor() {
+    this.resetQuestionForm();
+
+    let currentRoute: ActivatedRoute | null = this.route;
+    let foundId = null;
+    while (currentRoute) {
+      const id = currentRoute.snapshot.paramMap.get('id');
+      if (id) {
+        foundId = id;
+        break;
+      }
+      currentRoute = currentRoute.parent;
+    }
+
+    if (foundId) {
+      this.surveyId.set(foundId);
+      this.surveyResource = this.surveyService.getSurveyById(foundId);
+
+      effect(() => {
+        const data = this.surveyResource?.value();
+        if (data) {
+          this.weightingType.set(data.weighting_type || 'question_count');
+          this.surveyName.set(data.title);
+          if (data.domains && data.domains.length > 0) {
+            this.patchDomains(data.domains);
+            this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+          }
+          this.isLoaded.set(true);
+        }
+      });
+    }
+  }
+
+  get domains() {
+    return this.structureForm.get('domains') as FormArray;
+  }
+
+  private formValue = toSignal(this.structureForm.valueChanges.pipe(debounceTime(150)));
+
+  readonly isStructureValid = computed(() => {
+    this.formValue();
+    const domainsArray = this.domains;
+    if (domainsArray.length === 0) return false;
+    return this.validateDomainNodes(domainsArray);
+  });
+
+  private validateDomainNodes(domainsArray: FormArray): boolean {
+    for (const control of domainsArray.controls) {
+      const node = control as FormGroup;
+      const subdomains = this.getSubdomains(node);
+      const questions = this.getQuestions(node);
+
+      if (subdomains.length > 0) {
+        if (!this.validateDomainNodes(subdomains)) {
+          return false;
+        }
+      } else {
+        if (questions.length === 0) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  patchDomains(domainsData: any[]) {
+    this.domains.clear();
+    domainsData.forEach((d) => {
+      this.domains.push(this.createDomainFormGroup(d));
+    });
+  }
+
+  createQuestionFormGroup(data: any = {}): FormGroup {
+    return this.fb.group({
+      id: [data.id || null],
+      domain_id: [data.domain_id || null],
+      text: [data.text || '', Validators.required],
+      description: [data.description || ''],
+      hint: [data.hint || null],
+      type: [data.type || 'radio'],
+      is_preliminary: [data.is_preliminary ?? false],
+      is_scored: [data.is_scored ?? true],
+      allow_any_level: [data.allow_any_level ?? false],
+      max_score: [data.max_score ?? 0],
+      weight: [data.weight ?? 0],
+      meta_data: [data.meta_data || null],
+      logic_rules: data.logic_rules instanceof FormControl ? data.logic_rules : new FormControl(data.logic_rules || []),
+      affected_by_rules: data.affected_by_rules instanceof FormControl ? data.affected_by_rules : new FormControl(data.affected_by_rules || []),
+    });
+  }
+
+  createDomainFormGroup(
+    data: any = {},
+    parentIsNa: boolean = false,
+    parentAsksDept: boolean = false,
+  ): FormGroup {
+    const titleValue = data.title || '';
+    const subdomainsData = data.sub_domains || data.children || [];
+    const isNa = parentIsNa || !!(data.allow_na ?? data.is_na ?? false);
+    const asksDept = parentAsksDept || !!data.asks_department;
+
+    if (data.id) {
+      this.persistedNaState.set(data.id, !!(data.allow_na ?? data.is_na ?? false));
+      this.persistedAsksDeptState.set(data.id, !!data.asks_department);
+    }
+
+    return this.fb.group({
+      id: [data.id || null],
+      title: [titleValue, Validators.required],
+      weight: [data.weight || 1],
+      remaining_weight: [data.remaining_weight ?? null],
+      isExpanded: [data.isExpanded !== undefined ? data.isExpanded : true],
+      lastTitle: [data.lastTitle !== undefined ? data.lastTitle : titleValue],
+      allow_na: [{ value: isNa, disabled: parentIsNa }],
+      asks_department: [{ value: asksDept, disabled: parentAsksDept }],
+      questions: this.fb.array((data.questions || []).map((q: any) => this.createQuestionFormGroup(q))),
+      sub_domains: this.fb.array(
+        subdomainsData.map((sd: any) => this.createDomainFormGroup(sd, isNa, asksDept)),
+      ),
+    });
+  }
+
+  addDomain() {
+    const defaultTitle = `Domain ${this.domains.length + 1}`;
+    this.domains.push(this.createDomainFormGroup({ title: defaultTitle }));
+    this.syncDomains();
+  }
+
+  removeDomain(index: number) {
+    this.domains.removeAt(index);
+    this.syncDomains();
+  }
+
+  toggleNode(node: FormGroup) {
+    const control = node.get('isExpanded');
+    control?.setValue(!control.value);
+  }
+
+  getSubdomains(node: FormGroup): FormArray {
+    return node.get('sub_domains') as FormArray;
+  }
+
+  getQuestions(node: FormGroup): FormArray {
+    return node.get('questions') as FormArray;
+  }
+
+  addSubdomain(node: FormGroup) {
+    const subdomains = this.getSubdomains(node);
+    const defaultTitle = `Subdomain ${subdomains.length + 1}`;
+    const isParentNa = !!node.get('allow_na')?.value;
+    const isParentAsksDept = !!node.get('asks_department')?.value;
+    subdomains.push(this.createDomainFormGroup({ title: defaultTitle }, isParentNa, isParentAsksDept));
+    node.get('isExpanded')?.setValue(true);
+    this.syncDomains();
+  }
+
+  removeSubdomain(parent: FormGroup, index: number) {
+    this.getSubdomains(parent).removeAt(index);
+    this.syncDomains();
+  }
+
+  onNodeBlur(node: FormGroup) {
+    const currentTitle = node.get('title')?.value?.trim();
+    if (!currentTitle) {
+      node.get('title')?.setValue(node.get('lastTitle')?.value || '');
+    } else if (node.get('lastTitle')?.value !== currentTitle) {
+      node.get('lastTitle')?.setValue(currentTitle);
+    }
+
+    if (this.weightingType() === 'manual') {
+      const weightCtrl = node.get('weight');
+      if (weightCtrl && weightCtrl.value < 1) {
+        weightCtrl.setValue(1);
+      }
+    }
+    this.syncDomains();
+  }
+
+  syncDomains() {
+    if (!this.surveyId()) return;
+    const domainsPayload = this.collectDomains(this.domains);
+    this.surveyService.updateSurvey(this.surveyId()!, { domains: domainsPayload }).subscribe({
+      next: (res) => {
+        console.log('Sync response:', res);
+        const data = res?.data || res;
+        if (data && data.domains) {
+          this.updateNodeIds(this.domains, data.domains);
+        }
+        this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+      },
+      error: () => {
+        this.patchDomains(this.lastSyncedSnapshot);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to sync survey structure. Changes reverted.',
+        });
+      },
+    });
+  }
+
+  private updateNodeIds(formArray: FormArray, dataArray: any[]) {
+    formArray.controls.forEach((control) => {
+      const node = control as FormGroup;
+      const currentId = node.get('id')?.value;
+      const currentTitle = node.get('title')?.value;
+
+      // Try to find the matching data by ID first, then by title as fallback for new items
+      const data = currentId
+        ? dataArray.find((d) => d.id === currentId)
+        : dataArray.find((d) => d.title === currentTitle);
+
+      if (!data) return;
+
+      // Update ID if missing
+      const serverId = data.id;
+      if (!currentId && serverId) {
+        console.log(`Setting ID ${serverId} for node:`, currentTitle);
+        node.get('id')?.setValue(serverId, { emitEvent: false });
+        this.persistedNaState.set(serverId, !!node.get('allow_na')?.value);
+        this.persistedAsksDeptState.set(serverId, !!node.get('asks_department')?.value);
+      }
+
+      // Update remaining_weight if it exists
+      if (data.remaining_weight !== undefined) {
+        if (node.get('remaining_weight')) {
+          node.get('remaining_weight')?.setValue(data.remaining_weight, { emitEvent: false });
+        } else {
+          node.addControl('remaining_weight', this.fb.control(data.remaining_weight), { emitEvent: false });
+        }
+      }
+
+      // Recurse for subdomains
+      const subdomainsFormArray = this.getSubdomains(node);
+      const subdomainsDataArray = data.sub_domains || data.children || [];
+      if (subdomainsFormArray && subdomainsDataArray.length > 0) {
+        this.updateNodeIds(subdomainsFormArray, subdomainsDataArray);
+      }
+
+      // Recurse for questions
+      const questionsFormArray = this.getQuestions(node);
+      const questionsDataArray = data.questions || [];
+      if (questionsFormArray && questionsDataArray.length > 0) {
+        questionsFormArray.controls.forEach((qControl) => {
+          const qGroup = qControl as FormGroup;
+          const qTitle = qGroup.get('text')?.value;
+          const qId = qGroup.get('id')?.value;
+
+          const qData = qId
+            ? questionsDataArray.find((qd: any) => qd.id === qId)
+            : questionsDataArray.find((qd: any) => qd.text === qTitle);
+
+          if (qData) {
+            if (qData.id) {
+              if (qGroup.get('id')) {
+                if (!qGroup.get('id')?.value) {
+                  qGroup.get('id')?.setValue(qData.id, { emitEvent: false });
+                }
+              } else {
+                qGroup.addControl('id', this.fb.control(qData.id), { emitEvent: false });
+              }
+            }
+
+            if (qData.logic_rules !== undefined) {
+              if (qGroup.get('logic_rules')) {
+                qGroup.get('logic_rules')?.setValue(qData.logic_rules, { emitEvent: false });
+              } else {
+                qGroup.addControl('logic_rules', new FormControl(qData.logic_rules), { emitEvent: false });
+              }
+            }
+
+            if (qData.affected_by_rules !== undefined) {
+              if (qGroup.get('affected_by_rules')) {
+                qGroup.get('affected_by_rules')?.setValue(qData.affected_by_rules, { emitEvent: false });
+              } else {
+                qGroup.addControl('affected_by_rules', new FormControl(qData.affected_by_rules), { emitEvent: false });
+              }
+            }
+          }
+        });
+      }
+    });
+  }
+
+  toggleDomainNa(node: FormGroup, isChecked?: boolean) {
+    const targetValue = isChecked !== undefined ? isChecked : !!node.get('allow_na')?.value;
+    const id = node.get('id')?.value;
+
+    // 1. ALWAYS update UI immediately and synchronously for node and all descendants
+    node.get('allow_na')?.setValue(targetValue, { emitEvent: false });
+    if (targetValue) {
+      this.setDescendantsNaState(node, true, true);
+    } else {
+      this.setDescendantsNaState(node, false, false);
+    }
+
+    // 2. Debounce backend synchronization to avoid racing and duplicate toggles
+    if (id) {
+      if (this.naDebounceTimers.has(id)) {
+        clearTimeout(this.naDebounceTimers.get(id));
+      }
+
+      const timer = setTimeout(() => {
+        this.naDebounceTimers.delete(id);
+        this.processNaSync(node, id);
+      }, 350);
+
+      this.naDebounceTimers.set(id, timer);
+    } else {
+      if (this.syncDebounceTimer) {
+        clearTimeout(this.syncDebounceTimer);
+      }
+      this.syncDebounceTimer = setTimeout(() => {
+        this.syncDomains();
+      }, 350);
+    }
+  }
+
+  private processNaSync(node: FormGroup, id: string | number) {
+    if (this.naInFlight.has(id)) {
+      // Request already in flight; completion handler will check if another toggle is needed.
+      return;
+    }
+
+    const currentUiValue = !!node.get('allow_na')?.value;
+    const persistedValue = this.persistedNaState.has(id)
+      ? this.persistedNaState.get(id)!
+      : !currentUiValue;
+
+    // If current UI state equals what backend already has, no network request needed!
+    if (currentUiValue === persistedValue) {
+      return;
+    }
+
+    this.naInFlight.add(id);
+
+    this.surveyService.toggleDomainNa(id).subscribe({
+      next: () => {
+        this.naInFlight.delete(id);
+        const newPersisted = !persistedValue;
+        this.persistedNaState.set(id, newPersisted);
+        this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+
+        // Check if user changed UI again while this request was in flight:
+        const latestUiValue = !!node.get('allow_na')?.value;
+        if (latestUiValue !== newPersisted) {
+          this.processNaSync(node, id);
+        }
+      },
+      error: (err) => {
+        this.naInFlight.delete(id);
+
+        // Rollback: Revert node and all descendants to persisted backend state
+        const rollbackValue = this.persistedNaState.get(id) ?? false;
+        node.get('allow_na')?.setValue(rollbackValue, { emitEvent: false });
+        if (rollbackValue) {
+          this.setDescendantsNaState(node, true, true);
+        } else {
+          this.setDescendantsNaState(node, false, false);
+        }
+
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err?.error?.message || 'Failed to toggle N/A status. Changes reverted.',
+        });
+      },
+    });
+  }
+
+  private setDescendantsNaState(node: FormGroup, isNa: boolean, isDisabled: boolean) {
+    const subdomains = this.getSubdomains(node);
+    if (!subdomains) return;
+    subdomains.controls.forEach((child) => {
+      const childGroup = child as FormGroup;
+      const ctrl = childGroup.get('allow_na');
+      if (ctrl) {
+        ctrl.setValue(isNa, { emitEvent: false });
+        if (isDisabled) {
+          ctrl.disable({ emitEvent: false });
+        } else {
+          ctrl.enable({ emitEvent: false });
+        }
+      }
+      this.setDescendantsNaState(childGroup, isNa, isDisabled);
+    });
+  }
+
+  ngOnDestroy() {
+    this.naDebounceTimers.forEach((timer) => clearTimeout(timer));
+    this.naDebounceTimers.clear();
+    this.asksDeptDebounceTimers.forEach((timer) => clearTimeout(timer));
+    this.asksDeptDebounceTimers.clear();
+    if (this.syncDebounceTimer) {
+      clearTimeout(this.syncDebounceTimer);
+    }
+  }
+
+  toggleAsksDepartment(node: FormGroup, isChecked?: boolean) {
+    const targetValue = isChecked !== undefined ? isChecked : !!node.get('asks_department')?.value;
+    const id = node.get('id')?.value;
+
+    // 1. ALWAYS update UI immediately and synchronously for node and all descendants
+    node.get('asks_department')?.setValue(targetValue, { emitEvent: false });
+    if (targetValue) {
+      this.setDescendantsAsksDeptState(node, true, true);
+    } else {
+      this.setDescendantsAsksDeptState(node, false, false);
+    }
+
+    // 2. Debounce backend synchronization to avoid racing and duplicate toggles
+    if (id) {
+      if (this.asksDeptDebounceTimers.has(id)) {
+        clearTimeout(this.asksDeptDebounceTimers.get(id));
+      }
+
+      const timer = setTimeout(() => {
+        this.asksDeptDebounceTimers.delete(id);
+        this.processAsksDeptSync(node, id);
+      }, 350);
+
+      this.asksDeptDebounceTimers.set(id, timer);
+    } else {
+      if (this.syncDebounceTimer) {
+        clearTimeout(this.syncDebounceTimer);
+      }
+      this.syncDebounceTimer = setTimeout(() => {
+        this.syncDomains();
+      }, 350);
+    }
+  }
+
+  private processAsksDeptSync(node: FormGroup, id: string | number) {
+    if (this.asksDeptInFlight.has(id)) {
+      return;
+    }
+
+    const currentUiValue = !!node.get('asks_department')?.value;
+    const persistedValue = this.persistedAsksDeptState.has(id)
+      ? this.persistedAsksDeptState.get(id)!
+      : !currentUiValue;
+
+    if (currentUiValue === persistedValue) {
+      return;
+    }
+
+    this.asksDeptInFlight.add(id);
+
+    this.surveyService.toggleAsksDepartment(id).subscribe({
+      next: () => {
+        this.asksDeptInFlight.delete(id);
+        const newPersisted = !persistedValue;
+        this.persistedAsksDeptState.set(id, newPersisted);
+        this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+
+        const latestUiValue = !!node.get('asks_department')?.value;
+        if (latestUiValue !== newPersisted) {
+          this.processAsksDeptSync(node, id);
+        }
+      },
+      error: (err) => {
+        this.asksDeptInFlight.delete(id);
+
+        // Rollback: Revert node and all descendants to persisted backend state
+        const rollbackValue = this.persistedAsksDeptState.get(id) ?? false;
+        node.get('asks_department')?.setValue(rollbackValue, { emitEvent: false });
+        if (rollbackValue) {
+          this.setDescendantsAsksDeptState(node, true, true);
+        } else {
+          this.setDescendantsAsksDeptState(node, false, false);
+        }
+
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err?.error?.message || 'Failed to toggle asks department status. Changes reverted.',
+        });
+      },
+    });
+  }
+
+  private setDescendantsAsksDeptState(node: FormGroup, isAsksDept: boolean, isDisabled: boolean) {
+    const subdomains = this.getSubdomains(node);
+    if (!subdomains) return;
+    subdomains.controls.forEach((child) => {
+      const childGroup = child as FormGroup;
+      const ctrl = childGroup.get('asks_department');
+      if (ctrl) {
+        ctrl.setValue(isAsksDept, { emitEvent: false });
+        if (isDisabled) {
+          ctrl.disable({ emitEvent: false });
+        } else {
+          ctrl.enable({ emitEvent: false });
+        }
+      }
+      this.setDescendantsAsksDeptState(childGroup, isAsksDept, isDisabled);
+    });
+  }
+
+  duplicateDomain(id: string | number) {
+    console.log('Duplicating domain with ID:', id);
+    if (id === null || id === undefined || id === '') {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Warning',
+        detail: 'Please wait for the domain to be saved before duplicating.',
+      });
+      return;
+    }
+
+    this.surveyService.duplicateDomain(id).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Domain duplicated successfully',
+        });
+        this.surveyResource.reload();
+      },
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err?.error?.message || 'Failed to duplicate domain',
+        });
+      },
+    });
+  }
+
+  collectDomains(domainsArray: FormArray): any[] {
+    return domainsArray.controls.map((d: any, i: number) => {
+      const node = d as FormGroup;
+      const subdomainsFormArray = this.getSubdomains(node);
+      return {
+        id: node.get('id')?.value || undefined,
+        title: node.get('title')?.value,
+        weight: node.get('weight')?.value || 0,
+        allow_na: node.get('allow_na')?.value || false,
+        asks_department: node.get('asks_department')?.value || false,
+        order: i + 1,
+        questions: this.getQuestions(node).controls.map((q: any, qi: number) => {
+          const qGroup = q as FormGroup;
+          const qVal: any = {
+            id: qGroup.get('id')?.value || undefined,
+            text: qGroup.get('text')?.value,
+            description: qGroup.get('description')?.value || '',
+            is_scored: qGroup.get('is_scored')?.value ?? true,
+            order: qi + 1,
+            max_score: qGroup.get('max_score')?.value || 0,
+            meta_data: qGroup.get('meta_data')?.value || null,
+            type: qGroup.get('type')?.value || 'radio',
+          };
+
+          const logicRules = qGroup.get('logic_rules')?.value;
+          if (logicRules && Array.isArray(logicRules) && logicRules.length > 0) {
+            qVal.logic_rules = logicRules;
+          } else if (logicRules && !Array.isArray(logicRules)) {
+            qVal.logic_rules = [logicRules];
+          }
+
+          return qVal;
+        }),
+        sub_domains: this.collectDomains(subdomainsFormArray),
+      };
+    });
+  }
+
+  canAddSubdomain(node: FormGroup): boolean {
+    return this.getQuestions(node).length === 0;
+  }
+
+  canAddQuestion(node: FormGroup): boolean {
+    return this.getSubdomains(node).length === 0;
+  }
+
+  prepareAddQuestion(node: FormGroup, breadcrumbs: string[]) {
+    this.activeNodeContext.set({ domain: node, breadcrumbs });
+    this.resetQuestionForm();
+  }
+
+  prepareEditQuestion(node: FormGroup, breadcrumbs: string[], editIndex: number) {
+    this.activeNodeContext.set({ domain: node, breadcrumbs, editIndex });
+
+    const qGroup = this.getQuestions(node).at(editIndex) as FormGroup;
+    const val = qGroup.value;
+
+    this.resetOptionsAndWeights();
+    this.questionForm.patchValue({
+      text: val.text,
+      description: val.description,
+    });
+
+    const metaData = val.meta_data || {};
+    const options = metaData.options || [];
+    const weights = metaData.weights || {};
+    const allowNa = metaData.allow_na || false;
+
+    options.forEach((optText: string) => {
+      if (allowNa && optText === 'N/A') {
+        this.optionsArray.push(
+          this.fb.group({
+            text: ['N/A', Validators.required],
+            weight: [0],
+            isNa: [true],
+          }),
+        );
+      } else {
+        const weightValue = weights[optText] !== undefined ? weights[optText] : 0;
+        this.optionsArray.push(
+          this.fb.group({
+            text: [optText, Validators.required],
+            weight: [weightValue, this.getOptionWeightValidators()],
+            isNa: [false],
+          }),
+        );
+      }
+    });
+
+    if (options.length === 0) {
+      this.addOption();
+    }
+  }
+
+  resetQuestionForm() {
+    this.questionForm.reset({
+      text: '',
+      description: '',
+    });
+    this.resetOptionsAndWeights();
+    this.addOption();
+  }
+
+  get optionsArray() {
+    return this.questionForm.get('options') as FormArray;
+  }
+
+  get hasNaOption(): boolean {
+    return this.optionsArray.controls.some((ctrl) => ctrl.get('isNa')?.value === true);
+  }
+
+  addOption() {
+    this.optionsArray.push(
+      this.fb.group({
+        text: ['', Validators.required],
+        weight: [0, this.getOptionWeightValidators()],
+        isNa: [false],
+      }),
+    );
+  }
+
+  private getOptionWeightValidators() {
+    return this.weightingType() === 'non_graded' ? [] : [Validators.required, Validators.min(0)];
+  }
+
+  addNaOption() {
+    if (this.hasNaOption) return;
+    this.optionsArray.push(
+      this.fb.group({
+        text: ['N/A', Validators.required],
+        weight: [0],
+        isNa: [true],
+      }),
+    );
+  }
+
+  removeOption(index: number) {
+    if (this.optionsArray.length < 2) return;
+    this.optionsArray.removeAt(index);
+  }
+
+  resetOptionsAndWeights() {
+    this.optionsArray.clear();
+  }
+
+  saveQuestionToActiveDomain() {
+    const val = this.questionForm.value;
+    const optionsMapped: string[] = [];
+    const weightsMapped: any = {};
+    let maxScore = 0;
+    let allowNa = false;
+
+    val.options.forEach((opt: any) => {
+      optionsMapped.push(opt.text);
+      if (opt.isNa) {
+        allowNa = true;
+      } else {
+        const w = opt.weight !== null && opt.weight !== undefined ? Number(opt.weight) : 0;
+        weightsMapped[opt.text] = w;
+        if (w > maxScore) {
+          maxScore = w;
+        }
+      }
+    });
+
+    const meta_data: any = { options: optionsMapped };
+    meta_data.weights = weightsMapped;
+    meta_data.allow_na = allowNa;
+
+    const questionData = {
+      text: val.text,
+      description: val.description,
+      is_scored: true,
+      max_score: maxScore,
+      meta_data,
+      type: 'radio',
+    };
+
+    const ctx = this.activeNodeContext();
+    const targetNode = ctx?.domain;
+    const editIndex = ctx?.editIndex;
+
+    if (!targetNode) return;
+
+    if (editIndex !== undefined) {
+      const qGroup = this.getQuestions(targetNode).at(editIndex) as FormGroup;
+      qGroup.patchValue(questionData);
+    } else {
+      this.getQuestions(targetNode).push(this.createQuestionFormGroup(questionData));
+    }
+
+    this.syncDomains();
+  }
+
+  clearEditIndexFromContext() {
+    const ctx = this.activeNodeContext();
+    if (!ctx) return;
+    this.activeNodeContext.set({
+      domain: ctx.domain,
+      breadcrumbs: ctx.breadcrumbs,
+      editIndex: undefined,
+    });
+  }
+
+  private mapFormGroupToTreeNode(node: FormGroup, breadcrumbs: string[], level: number): TreeNode {
+    const subdomains = this.getSubdomains(node);
+    const title = node.get('title')?.value || 'Untitled';
+    const id = node.get('id')?.value;
+    const treeNode: TreeNode & { searchTitle?: string } = {
+      key: id
+        ? `node_${id}`
+        : `node_level_${level}_${title}_${Math.random().toString(36).substring(7)}`,
+      label: title,
+      data: { formGroup: node, breadcrumbs },
+      selectable: subdomains.length === 0,
+      searchTitle: title,
+    };
+
+    if (subdomains.length > 0) {
+      treeNode.children = subdomains.controls.map((sd, i) => {
+        const sdGroup = sd as FormGroup;
+        const sdTitle = sdGroup.get('title')?.value || 'Untitled';
+        return this.mapFormGroupToTreeNode(sdGroup, [...breadcrumbs, sdTitle], level + 1);
+      });
+    }
+
+    return treeNode;
+  }
+
+  readonly allQuestionsFlat = computed(() => {
+    this.formValue(); // Track form changes
+    const result: {
+      question: any;
+      breadcrumbs: string[];
+      domainNode: FormGroup;
+      questionIndex: number;
+    }[] = [];
+    this.collectQuestionsRecursive(this.domains, [], result);
+    return result;
+  });
+
+  private collectQuestionsRecursive(
+    domainsArray: FormArray,
+    parentBreadcrumbs: string[],
+    result: {
+      question: any;
+      breadcrumbs: string[];
+      domainNode: FormGroup;
+      questionIndex: number;
+    }[],
+  ) {
+    domainsArray.controls.forEach((d) => {
+      const node = d as FormGroup;
+      const title = node.get('title')?.value || 'Untitled';
+      const breadcrumbs = [...parentBreadcrumbs, title];
+      const questions = this.getQuestions(node);
+      const subdomains = this.getSubdomains(node);
+
+      questions.controls.forEach((q, qi) => {
+        result.push({
+          question: q.value,
+          breadcrumbs,
+          domainNode: node,
+          questionIndex: qi,
+        });
+      });
+
+      if (subdomains.length > 0) {
+        this.collectQuestionsRecursive(subdomains, breadcrumbs, result);
+      }
+    });
+  }
+
+  getMaxQuestionScore(weights: any): number {
+    if (!weights) return 0;
+    const max: number = Math.max(...(Object.values(weights) as number[]));
+    return max || 0;
+  }
+}

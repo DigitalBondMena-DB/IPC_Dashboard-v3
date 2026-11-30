@@ -1,0 +1,78 @@
+<div class="w-full mx-auto">
+  @if (isLoading()) {
+    <div class="grid grid-cols-1 lg:grid-cols-6 gap-6">
+      <div class="col-span-1 lg:col-span-4">
+        <div class="animate-pulse mb-4 h-[350px] bg-gray-300"></div>
+        <div class="animate-pulse mb-4 h-[350px] bg-gray-300"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="h-[300px] bg-gray-300 animate-pulse"></div>
+          <div class="h-[300px] bg-gray-300 animate-pulse"></div>
+        </div>
+      </div>
+      <div class="col-span-1 lg:col-span-2 h-full bg-gray-300 animate-pluse"></div>
+    </div>
+  } @else if (error()) {
+    <div class="flex flex-col items-center justify-center min-h-[400px]">
+      <div class="bg-red-50 text-red-700 p-6 rounded-lg border border-red-100 max-w-md text-center">
+        <lucide-angular
+          [img]="alertIcon"
+          class="mb-3 mx-auto text-red-500"
+          size="32"
+        ></lucide-angular>
+        <h3 class="font-bold mb-2">Error Encountered</h3>
+        <p class="text-sm mb-4">{{ error() }}</p>
+        <button
+          (click)="retryFetch()"
+          class="px-4 py-2 bg-white text-red-600 border border-red-200 rounded shadow-sm text-sm font-medium hover:bg-red-50 transition-colors"
+        >
+          Try Again
+        </button>
+      </div>
+    </div>
+  } @else if (overviewData()) {
+    <div class="grid grid-cols-1 lg:grid-cols-6 gap-6">
+      <div class="col-span-1 lg:col-span-4">
+        <app-overview-header [overview]="overviewData()!"></app-overview-header>
+        <app-structure-preview [domains]="overviewData()!.domains"></app-structure-preview>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="h-[300px]">
+            <app-high-risk-summary
+              [summary]="overviewData()!.high_risk_summary"
+            ></app-high-risk-summary>
+          </div>
+          <div class="h-[300px]">
+            <app-logic-summary [logic]="overviewData()!.logic_summary"></app-logic-summary>
+          </div>
+        </div>
+      </div>
+      <div class="col-span-1 lg:col-span-2">
+        <div class="bg-white h-full rounded-lg shadow-sm p-4">
+          <h2 class="text-black-400 text-lg font-medium">Scoring Summary</h2>
+          <p
+            class="bg-gray-706 border my-4 border-[#DBEAFE] text-primary-500 p-3 rounded-lg text-sm"
+          >
+            Final score calculated using domain weights.
+          </p>
+          <ul class="space-y-3">
+            @for (domain of overviewData()!.domains; track domain.id) {
+              <li class="flex items-center justify-between">
+                <span class="text-gray-703 text-sm">
+                  {{ domain.title }}
+                </span>
+                <span class="font-medium text-black-400">{{ domain?.weight }}%</span>
+              </li>
+            }
+          </ul>
+          <hr class="my-4" />
+          <div class="flex items-center justify-between text-[#16A34A]">
+            <span class="to-black-400 font-medium">Total Weight</span>
+            <span class="flex items-center gap-1 font-semibold"
+              >{{ 100 - (overviewData()?.remaining_weight ?? 0) }}%
+              <lucide-angular [img]="checkIcon" size="18"
+            /></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

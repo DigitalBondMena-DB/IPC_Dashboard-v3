@@ -1,0 +1,332 @@
+<div class="mt-6 space-y-8 pb-20 pt-6 px-4 rounded-xl bg-white">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-blue-50 rounded-lg text-blue-500">
+        <lucide-angular [img]="domainIcon" [size]="20" />
+      </div>
+      <div>
+        <h2 class="text-lg font-semibold text-black-400">Domain Structure</h2>
+        <p class="text-sm text-gray-500">
+          Build hierarchical survey structure (max 3 levels). Can click on title to edit.
+        </p>
+      </div>
+    </div>
+    @if (domains.length > 0) {
+      <button
+        (click)="addDomain()"
+        class="flex items-center gap-2 bg-primary-500 text-white px-3 py-2.5 rounded-2xl hover:bg-blue-600 transition-all font-medium text-xs"
+      >
+        <lucide-angular [img]="plusIcon" [size]="20" />
+        Add New Domain
+      </button>
+    }
+  </div>
+
+  <div class="rounded-xl space-y-6">
+    @if (!isLoaded()) {
+      <div class="flex items-center justify-center py-16">
+        <span
+          class="w-8 h-8 border-3 border-gray-200 border-t-blue-500 rounded-full animate-spin"
+        ></span>
+      </div>
+    } @else if (domains.length === 0) {
+      <div class="flex flex-col items-center justify-center py-16 space-y-6">
+        <div
+          class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center text-gray-300"
+        >
+          <lucide-angular [img]="domainIcon" [size]="32" />
+        </div>
+        <div class="text-center">
+          <h3 class="text-xl font-bold text-black-400">No domains created yet</h3>
+          <p class="text-gray-500 max-w-sm mt-2">
+            Start by creating your first domain to organize your survey structure.
+          </p>
+        </div>
+        <button
+          (click)="addDomain()"
+          class="flex items-center gap-2 bg-primary-500 text-white px-8 py-3 rounded-xl hover:bg-blue-600 transition-all font-medium"
+        >
+          <lucide-angular [img]="plusIcon" [size]="20" />
+          Create First Domain
+        </button>
+      </div>
+    } @else {
+      <div [formGroup]="state.structureForm" class="space-y-4">
+        <ng-container
+          *ngTemplateOutlet="
+            domainList;
+            context: { $implicit: domains, level: 0, parents: [], pathIds: [] }
+          "
+        ></ng-container>
+      </div>
+
+      <div class="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex gap-3 mt-8">
+        <div class="text-blue-500 pt-0.5">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+        </div>
+        <div>
+          <h4 class="text-sm font-bold text-blue-900">Structure Guidelines</h4>
+          <p class="text-xs text-blue-700 mt-1 leading-relaxed">
+            Questions can only be assigned to the last sub-domain level (Level 3). Expand domains to
+            create nested structure up to 3 levels deep.
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Bottom Actions -->
+    <div class="flex items-center justify-end pt-8 border-t border-gray-100 mt-8">
+      <div class="flex items-center gap-4">
+        <button
+          (click)="goToConfirmation()"
+          [disabled]="!isStructureValid()"
+          [pTooltip]="
+            !isStructureValid()
+              ? 'All leaf domains and subdomains must have at least one question.'
+              : ''
+          "
+          tooltipPosition="top"
+          class="flex items-center gap-2 px-14 py-3 rounded-lg bg-primary-500 text-white hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors font-medium"
+        >
+          Next Step
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template
+  #domainList
+  let-domainsArr
+  let-level="level"
+  let-parents="parents"
+  let-pathIds="pathIds"
+>
+  <div class="space-y-4">
+    @for (domainNode of domainsArr.controls; track $index) {
+      <div
+        class="rounded-2xl transition-all duration-200"
+        [class.border]="level === 0"
+        [class.border-gray-100]="level === 0"
+        [class.bg-[#F9FAFB]]="level === 0"
+        [class.shadow-[0_2px_10px_rgb(0,0,0,0.05)]]="level === 0"
+        [class.mb-4]="level === 0"
+      >
+        <!-- Node Header -->
+        <div
+          class="flex items-center justify-between group rounded-lg"
+          [class.p-4]="level === 0"
+          [class.py-4]="level > 0"
+          [class.ps-4]="level > 0"
+          [class.bg-white]="level > 0"
+        >
+          <div class="flex items-center gap-3 flex-1" [class.subdomain-card]="level > 0">
+            <button
+              (click)="toggleNode(domainNode)"
+              class="p-1 hover:bg-gray-100 rounded transition-colors"
+              [class.invisible]="getSubdomains(domainNode).length === 0 && getQuestions(domainNode).length === 0"
+            >
+              <lucide-angular
+                [img]="chevronUpIcon"
+                [size]="18"
+                [class.[&_svg]:rotate-180]="domainNode.get('isExpanded')?.value"
+                class="text-gray-400 transition-all duration-200"
+              />
+            </button>
+
+            <!-- Level Badge -->
+            <div
+              [class.text-blue-600]="level === 0"
+              [class.bg-blue-100]="level === 0"
+              [class.text-green-600]="level === 1"
+              [class.bg-green-100]="level === 1"
+              [class.text-yellow-600]="level >= 2"
+              [class.bg-yellow-100]="level >= 2"
+              class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+            >
+              {{ createBadge(level, $index, pathIds) }}
+            </div>
+
+            <app-b-checkbox
+              [formControl]="domainNode.get('allow_na')"
+              label="N/A"
+              class="scale-75 -mt-3.5"
+              (change)="toggleDomainNa(domainNode, $event)"
+            />
+
+            <app-b-checkbox
+              [formControl]="domainNode.get('asks_department')"
+              label="Ask Department"
+              class="scale-75 -mt-3.5"
+              (change)="toggleAsksDepartment(domainNode, $event)"
+            />
+
+            <input
+              [formControl]="domainNode.get('title')"
+              (blur)="onNodeBlur(domainNode)"
+              placeholder="Enter name..."
+              class="flex-1 bg-transparent border-none focus:outline-0 text-sm font-semibold text-black-400"
+            />
+          </div>
+
+          <div class="flex items-center gap-3">
+            @if (weightingType() === 'manual') {
+              <div class="flex flex-col gap-1 items-end relative">
+                <!-- <div class="flex"></div> -->
+                <div class="flex items-center gap-2">
+                  <div class="flex flex-col">
+                    <span class="text-xs text-gray-500">Percentage:</span>
+                    @if (domainNode.get('remaining_weight')?.value) {
+                      <span
+                        class="right-0 mt-0.5 text-[10px] font-semibold text-green-600 whitespace-nowrap"
+                      >
+                        Remaining: {{ domainNode.get('remaining_weight')?.value }}%
+                      </span>
+                    }
+                  </div>
+                  <input
+                    type="number"
+                    max="100"
+                    [formControl]="domainNode.get('weight')"
+                    (blur)="onNodeBlur(domainNode)"
+                    class="w-16 px-2 py-1 border border-gray-200 rounded text-center text-sm font-bold bg-white focus:outline-0 text-black-400"
+                  />
+                </div>
+              </div>
+            }
+
+            <div class="relative group/menu">
+              <button
+                class="p-2 bg-blue-50 text-blue-500 rounded-lg hover:bg-blue-100 transition-colors"
+              >
+                <lucide-angular [img]="plusIcon" [size]="18" />
+              </button>
+
+              <div
+                class="hidden group-hover/menu:block absolute right-0 bg-white text-black-400 w-48 rounded-lg z-10 py-2 custom-shadow shadow-md"
+              >
+                @if (canAddSubdomain(domainNode) && level < 3) {
+                  <button
+                    (click)="addSubdomain(domainNode)"
+                    class="w-full text-left px-3.5 py-2 text-[17px] font-medium flex items-center gap-2 hover:bg-gray-50"
+                  >
+                    Add Subdomain
+                  </button>
+                }
+                @if (canAddQuestion(domainNode)) {
+                  <button
+                    (click)="
+                      prepareAddQuestion(domainNode, parents.concat(domainNode.get('title')?.value))
+                    "
+                    class="w-full text-left px-3.5 py-2 text-[17px] font-medium flex items-center gap-2 hover:bg-gray-50"
+                  >
+                    Add Question
+                  </button>
+                }
+              </div>
+            </div>
+
+            <button
+              (click)="onDuplicate(domainNode, level, $index)"
+              class="p-2 text-blue-400 hover:bg-blue-50 rounded-lg transition-colors"
+              pTooltip="Duplicate"
+              tooltipPosition="top"
+            >
+              <lucide-angular [img]="copyIcon" [size]="18" />
+            </button>
+
+            <button
+              (click)="
+                level === 0 ? removeDomain($index) : removeSubdomain(domainsArr.parent, $index)
+              "
+              class="p-2 text-red-400 hover:bg-red-50 rounded-lg transition-colors"
+              pTooltip="Delete"
+              tooltipPosition="top"
+            >
+              <lucide-angular [img]="trashIcon" [size]="18" />
+            </button>
+          </div>
+        </div>
+
+        @if (domainNode.get('isExpanded')?.value) {
+          <div class="pb-4 space-y-3" [ngClass]="{ 'px-4': level === 0, 'pl-4': level > 0 }">
+            @if (getSubdomains(domainNode).length > 0) {
+              <div class="ml-6 pl-6 border-gray-100 mt-2">
+                <ng-container
+                  *ngTemplateOutlet="
+                    domainList;
+                    context: {
+                      $implicit: getSubdomains(domainNode),
+                      level: level + 1,
+                      parents: parents.concat(domainNode.get('title')?.value),
+                      pathIds: pathIds.concat($index),
+                    }
+                  "
+                ></ng-container>
+              </div>
+            }
+
+            @if (getQuestions(domainNode).length > 0) {
+              <div class="ml-6 pl-6 space-y-2 mt-2">
+                @for (q of getQuestions(domainNode).controls; track $index) {
+                  <div
+                    class="py-3.5 pl-6.5 pr-4 rounded-lg flex items-center justify-between border bg-green-50"
+                  >
+                    <div class="flex items-center gap-3">
+                      <div
+                        class="bg-[#D1FAE5] text-xs font-semibold text-gray-300 p-2 rounded-lg question-icon"
+                      >
+                        {{ 'Q' + ($index + 1) }}
+                      </div>
+                      <div>
+                        <p class="font-medium text-[#111827]">{{ q.get('text')?.value }}</p>
+                        <p class="text-xs text-[#047857]">
+                          Available Answers: {{ q.get('meta_data')?.value?.options?.length || 0 }}
+                        </p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button
+                        (click)="
+                          prepareEditQuestion(
+                            domainNode,
+                            parents.concat(domainNode.get('title')?.value),
+                            $index
+                          )
+                        "
+                        class="text-blue-400 hover:text-blue-500 p-1 rounded hover:bg-blue-50 transition-colors"
+                        title="Edit Question"
+                      >
+                        <lucide-angular [img]="pencilIcon" [size]="14" />
+                      </button>
+                      <button
+                        (click)="getQuestions(domainNode).removeAt($index); syncDomains()"
+                        class="text-red-400 hover:text-red-500 p-1 rounded hover:bg-red-50 transition-colors"
+                        title="Delete Question"
+                      >
+                        <lucide-angular [img]="trashIcon" [size]="14" />
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</ng-template>

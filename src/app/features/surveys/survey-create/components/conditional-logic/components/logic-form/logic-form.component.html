@@ -1,0 +1,262 @@
+<div class="space-y-8">
+  <!-- Survey & Domain Selection / Filtering -->
+  <div class="mb-8 space-y-8">
+    <!-- Survey Selection (Standalone only) -->
+    @if (standaloneMode()) {
+      <div class="flex-1 rounded-xl border bg-[#F9FAFB] border-[#E5E7EB] p-6 custom-shadow">
+        <label class="block font-semibold text-black-400 mb-1.5 text-sm uppercase tracking-wider">
+          Survey Name <span class="text-red-500">*</span>
+        </label>
+        <app-b-select
+          [options]="surveyOptions()"
+          [ngModel]="selectedSurveyId()"
+          (ngModelChange)="onSurveyChange($event)"
+          [filter]="true"
+          [virtualScroll]="true"
+          [loading]="surveysResource.isLoading()"
+          (onSearch)="onSurveySearch($event)"
+          (onScrollPagination)="onSurveyScroll($event)"
+          placeholder="Select survey name.."
+        ></app-b-select>
+      </div>
+    }
+
+    <div class="flex-1 rounded-xl border bg-[#F9FAFB] border-[#E5E7EB] p-6 custom-shadow relative">
+      <label
+        for="domain_subdomain_tree"
+        class="block font-semibold text-black-400 mb-1.5 text-sm uppercase tracking-wider"
+        >Domain & Subdomain <span class="text-red-500">*</span></label
+      >
+      <p-treeSelect
+        [(ngModel)]="selectedTreeNode"
+        id="domain_subdomain_tree"
+        [options]="domainTreeNodes()"
+        class="w-full h-[45px]!"
+        appendTo="body"
+        [disabled]="!selectedSurveyId()"
+        placeholder="Select Domain / Subdomain"
+        [filter]="true"
+        filterBy="label,searchTitle"
+        filterPlaceholder="Search domain, subdomain or question..."
+        filterMode="lenient"
+        (onNodeSelect)="onNodeSelect($event)"
+      ></p-treeSelect>
+    </div>
+  </div>
+
+  @if (ruleViewModels().length > 0) {
+    <div class="space-y-6">
+      @for (vm of ruleViewModels(); track vm.id) {
+        <div class="bg-white rounded-xl border border-blue-200 p-6 custom-shadow relative">
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="text-lg font-bold text-blue-500">Conditional Logic</h3>
+            <div class="flex items-center gap-2">
+              @if (!vm.isEditing) {
+                <button
+                  type="button"
+                  class="text-blue-500 hover:bg-blue-50 p-2 rounded-lg transition-colors"
+                  (click)="editRule(vm.index)"
+                >
+                  <lucide-angular [img]="EditIcon" class="w-5 h-5"></lucide-angular>
+                </button>
+              } @else if (vm.form.get('id')?.value || vm.form.dirty) {
+                <button
+                  type="button"
+                  class="flex items-center gap-2 text-white bg-primary-500 hover:bg-primary-600 px-4 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all transform active:scale-95"
+                  (click)="onSaveRule(vm.index)"
+                >
+                  <lucide-angular [img]="CheckIcon" class="w-4 h-4"></lucide-angular>
+                  Save Rule
+                </button>
+              }
+              <button
+                type="button"
+                class="text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors"
+                (click)="removeRule(vm.index)"
+              >
+                <lucide-angular [img]="TrashIcon" class="w-5 h-5"></lucide-angular>
+              </button>
+            </div>
+          </div>
+
+          <form [formGroup]="vm.form" class="space-y-6 text-black-400">
+            <div class="flex items-start gap-4">
+              <div class="mt-2 text-xs font-semibold px-2 py-1 bg-blue-50 text-blue-500 rounded">
+                If
+              </div>
+              <div class="flex-1">
+                <app-b-select
+                  id="trigger_question_{{ vm.index }}"
+                  label="This Question"
+                  [options]="vm.triggerOptions"
+                  formControlName="trigger_question_id"
+                  placeholder="Select a question..."
+                  [hasError]="vm.errors.trigger_question_id"
+                  errorMessage="This field is required"
+                ></app-b-select>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4">
+              <div
+                class="mt-2 text-xs font-semibold px-2 py-1 bg-yellow-50 text-yellow-600 rounded"
+              >
+                Has
+              </div>
+              <div class="flex-1">
+                <app-b-select
+                  [id]="'trigger_answer_' + vm.index"
+                  label="The answer"
+                  [options]="vm.questionOptions"
+                  formControlName="trigger_answer"
+                  placeholder="Select an answer option..."
+                  [hasError]="vm.errors.trigger_answer"
+                  errorMessage="This field is required"
+                ></app-b-select>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4">
+              <div class="mt-2 text-xs font-semibold px-2 py-1 bg-green-50 text-green-600 rounded">
+                Then
+              </div>
+              <div class="flex-1">
+                <label class="block text-sm font-medium text-gray-703 mb-3">Action</label>
+                <div class="flex flex-wrap items-center gap-6 relative">
+                  @for (opt of actionOptions; track opt.value) {
+                    <div class="flex items-center gap-2">
+                      <p-radioButton
+                        [inputId]="'action_' + vm.index + '_' + opt.value"
+                        [value]="opt.value"
+                        formControlName="ui_action_type"
+                        class="radio-btn"
+                      ></p-radioButton>
+                      <label
+                        [for]="'action_' + vm.index + '_' + opt.value"
+                        class="text-sm text-[#6F6F6F]"
+                        >{{ opt.label }}</label
+                      >
+                    </div>
+                  }
+                  @if (vm.errors.ui_action_type) {
+                    <p class="text-red-500 text-[10px] absolute top-full left-0 pt-0.5 leading-none">Please select an action</p>
+                  }
+                </div>
+
+                @if (
+                  vm.form.get('ui_action_type')?.value &&
+                  !['mandatory_comment', 'mandatory_action_plan'].includes(
+                    vm.form.get('ui_action_type')?.value
+                  )
+                ) {
+                  <div class="mt-6 space-y-4">
+                    @if (vm.form.get('ui_action_type')?.value === 'alert') {
+                      <app-b-select
+                        id="alert_type_{{ vm.index }}"
+                        label="Alert Type"
+                        [options]="alertTypeOptions"
+                        formControlName="alert_type"
+                        placeholder="Select alert type..."
+                        [hasError]="vm.errors.alert_type"
+                        errorMessage="This field is required"
+                      ></app-b-select>
+                    }
+
+                    @if (
+                      ['show', 'hide', 'na', 'limited_answer'].includes(
+                        vm.form.get('ui_action_type')?.value
+                      )
+                    ) {
+                      <app-b-select
+                        [id]="'target_question_id_' + vm.index"
+                        label="Apply Action to Question"
+                        [options]="vm.targetQuestionOptions"
+                        [ngModel]="getTargetId(vm.form)"
+                        (ngModelChange)="setTargetId(vm.form, $event)"
+                        [ngModelOptions]="{ standalone: true }"
+                        [disabled]="vm.form.disabled"
+                        placeholder="Select a question..."
+                        [hasError]="vm.errors.target_question_id"
+                        errorMessage="This field is required"
+                      ></app-b-select>
+                    }
+
+                    @if (
+                      vm.form.get('ui_action_type')?.value === 'limited_answer' &&
+                      getTargetId(vm.form)
+                    ) {
+                      <div class="mt-4">
+                        <div class="relative pb-4">
+                          <label class="block text-sm font-medium text-gray-703 mb-2"
+                            >Question's Answers</label
+                          >
+                          <div class="grid grid-cols-1 gap-2">
+                            @for (ans of vm.targetAnswerOptions; track ans.value) {
+                              <app-b-checkbox
+                                class="rounded-md! border-gray-300! checked:border-primary-500!"
+                                [id]="'ans_' + vm.index + '_' + ans.value"
+                                [label]="ans.label"
+                                [ngModel]="isAnswerSelected(vm.form, ans.value)"
+                                (ngModelChange)="toggleAnswer(vm.form, ans.value)"
+                                [ngModelOptions]="{ standalone: true }"
+                                [disabled]="vm.form.disabled"
+                              ></app-b-checkbox>
+                            }
+                          </div>
+                          @if (
+                            vm.form.get('target_answer_options')?.touched &&
+                            vm.form.get('target_answer_options')?.hasError('requiredAnswers')
+                          ) {
+                            <p class="text-red-500 text-[10px] absolute top-full left-0 pt-0.5 leading-none">
+                              Please select at least one answer option.
+                            </p>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </form>
+        </div>
+      }
+    </div>
+  }
+
+  @if (selectedTreeNode() && currentSubdomainQuestions().length === 0) {
+    <div
+      class="flex items-center justify-center p-12 text-gray-500 bg-gray-50 rounded-xl border border-gray-200 border-dashed"
+    >
+      No questions available in this subdomain to apply logic.
+    </div>
+  }
+
+  <div class="flex items-center justify-between pt-8 border-t border-gray-100 mt-8">
+    <button
+      type="button"
+      class="flex items-center gap-2 px-14 py-3 text-sm rounded-lg bg-[#F9F9F9] text-gray-703 hover:bg-gray-100 transition-colors font-medium"
+      (click)="onBackToReview()"
+    >
+      Back to Review
+    </button>
+    <div class="flex items-center gap-3">
+      @if (selectedTreeNode() && currentSubdomainQuestions().length > 0 && !isAnyRuleEditing()) {
+        <button
+          type="button"
+          class="flex items-center gap-2 bg-[#16A34A] text-white px-6.5 py-3 rounded-2xl hover:bg-green-700 transition-colors font-medium"
+          (click)="addRule()"
+        >
+          Add New Condition
+        </button>
+        <button
+          type="button"
+          class="flex items-center gap-2 px-9.5 py-3 rounded-lg bg-primary-500 text-white hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-colors font-medium"
+          (click)="onSaveAndBack()"
+        >
+          Save & Return
+        </button>
+      }
+    </div>
+  </div>
+</div>
