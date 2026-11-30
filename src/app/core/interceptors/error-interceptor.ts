@@ -42,7 +42,25 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      // 2. Extract Error Message from Backend
+      // 2. Handle Not Found (404) while preserving the current URL
+      if (error.status === 404) {
+        const currentPath = router.url.split('?')[0];
+        if (!currentPath.endsWith('/not-found')) {
+          const targetRoute = currentPath.startsWith('/dashboard')
+            ? '/dashboard/not-found'
+            : currentPath.startsWith('/survey')
+              ? '/survey/not-found'
+              : currentPath.startsWith('/reports')
+                ? '/reports/not-found'
+                : '/not-found';
+
+          router.navigate([targetRoute], { skipLocationChange: true });
+        }
+
+        return throwError(() => error);
+      }
+
+      // 3. Extract Error Message from Backend
       let errorMessage = 'An unexpected error occurred';
 
       if (error.error instanceof ErrorEvent) {

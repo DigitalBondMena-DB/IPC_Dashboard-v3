@@ -14,4 +14,14 @@ export default [
     path: '',
     loadChildren: () => import('@features/user-management/user-management.routes'),
   },
+  {
+    path: 'not-found',
+    loadComponent: () =>
+      import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
 ] as Routes;

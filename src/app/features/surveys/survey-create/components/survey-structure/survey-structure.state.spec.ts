@@ -645,5 +645,89 @@ describe('SurveyStructureStateService', () => {
       expect(newSub.get('asks_department')?.value).toBe(true);
       expect(newSub.get('asks_department')?.disabled).toBe(true);
     });
+
+    it('should NOT affect other root domains when a root domain asks_department is checked', () => {
+      const mockDomains = [
+        {
+          id: 800,
+          title: 'Domain 1',
+          asks_department: false,
+          sub_domains: [
+            { id: 801, title: 'D1 Sub 1', asks_department: false, sub_domains: [] },
+          ],
+        },
+        {
+          id: 802,
+          title: 'Domain 2',
+          asks_department: false,
+          sub_domains: [
+            { id: 803, title: 'D2 Sub 1', asks_department: false, sub_domains: [] },
+          ],
+        },
+      ];
+      service.patchDomains(mockDomains);
+      const d1 = service.domains.at(0) as FormGroup;
+      const d1Sub = service.getSubdomains(d1).at(0) as FormGroup;
+      const d2 = service.domains.at(1) as FormGroup;
+      const d2Sub = service.getSubdomains(d2).at(0) as FormGroup;
+
+      service.toggleAsksDepartment(d1, true);
+
+      expect(d1.get('asks_department')?.value).toBe(true);
+      expect(d1.get('asks_department')?.disabled).toBe(false);
+      expect(d1Sub.get('asks_department')?.value).toBe(true);
+      expect(d1Sub.get('asks_department')?.disabled).toBe(true);
+      expect(d2.get('asks_department')?.value).toBe(false);
+      expect(d2.get('asks_department')?.disabled).toBe(false);
+      expect(d2Sub.get('asks_department')?.value).toBe(false);
+      expect(d2Sub.get('asks_department')?.disabled).toBe(false);
+
+      jasmine.clock().tick(350);
+      expect(mockSurveyService.toggleAsksDepartment).toHaveBeenCalledWith(800);
+    });
+
+    it('should check sibling subdomains without disabling them and without affecting parent when a subdomain asks_department is checked', () => {
+      service.toggleAsksDepartment(sub1, true);
+
+      expect(domain.get('asks_department')?.value).toBe(false);
+      expect(sub1.get('asks_department')?.value).toBe(true);
+      expect(sub1.get('asks_department')?.disabled).toBe(false);
+      expect(grandSub.get('asks_department')?.value).toBe(true);
+      expect(grandSub.get('asks_department')?.disabled).toBe(true);
+      expect(sub2.get('asks_department')?.value).toBe(true);
+      expect(sub2.get('asks_department')?.disabled).toBe(false);
+
+      jasmine.clock().tick(350);
+      expect(mockSurveyService.toggleAsksDepartment).toHaveBeenCalledWith(601);
+
+      // Now unchecking the sibling sub2 should send a request for sub2
+      service.toggleAsksDepartment(sub2, false);
+      jasmine.clock().tick(350);
+      expect(mockSurveyService.toggleAsksDepartment).toHaveBeenCalledWith(602);
+    });
+
+    it('should rollback subdomain, siblings, and descendants on API error', () => {
+      mockSurveyService.toggleAsksDepartment.and.returnValue(
+        throwError(() => ({ error: { message: 'Failed sub toggle' } }))
+      );
+
+      service.toggleAsksDepartment(sub1, true);
+      expect(sub1.get('asks_department')?.value).toBe(true);
+      expect(sub2.get('asks_department')?.value).toBe(true);
+      expect(grandSub.get('asks_department')?.value).toBe(true);
+
+      jasmine.clock().tick(350);
+
+      expect(sub1.get('asks_department')?.value).toBe(false);
+      expect(sub2.get('asks_department')?.value).toBe(false);
+      expect(grandSub.get('asks_department')?.value).toBe(false);
+      expect(grandSub.get('asks_department')?.disabled).toBe(false);
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          severity: 'error',
+          detail: 'Failed sub toggle',
+        })
+      );
+    });
   });
 });

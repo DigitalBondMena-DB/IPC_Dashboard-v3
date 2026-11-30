@@ -37,4 +37,14 @@ export const routes: AppRoute[] = [
     loadComponent: () =>
       import('@features/auth/login-page/login-page.component').then((m) => m.LoginPageComponent),
   },
+  {
+    path: 'not-found',
+    loadComponent: () =>
+      import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
 ];

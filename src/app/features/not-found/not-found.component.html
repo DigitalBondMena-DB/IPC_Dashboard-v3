@@ -1,0 +1,75 @@
+<div
+  class="w-full bg-[#F5F7FA] flex flex-col items-center justify-center px-4 py-10"
+  [class.min-h-screen]="isStandalone"
+  [class.min-h-[calc(100vh-5rem)]]="!isStandalone"
+>
+  @if (isStandalone) {
+    <div class="flex items-center gap-2.5 mb-8">
+      <img src="/assets/images/shared/ipc-logo.webp" alt="HealthTrack logo" width="40" height="40" />
+      <span class="text-primary-500 font-bold text-base tracking-tight">HealthTrack M&amp;E</span>
+    </div>
+  }
+
+  <section
+    aria-labelledby="not-found-title"
+    class="max-w-lg w-full bg-white rounded-2xl border border-[#E1E7EF] shadow-sm px-6 py-10 sm:px-10 sm:py-12 text-center"
+  >
+    <div
+      class="mx-auto mb-6 w-16 h-16 rounded-2xl bg-gray-706 border border-[#DBEAFE] flex items-center justify-center"
+    >
+      <lucide-angular [img]="notFoundIcon" [size]="28" class="text-primary-500" />
+    </div>
+
+    <span
+      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase bg-gray-706 text-[#1C398F] border border-[#DBEAFE] mb-4"
+    >
+      Error 404
+    </span>
+
+    <h1
+      id="not-found-title"
+      class="text-[28px] sm:text-[32px] font-bold text-[#1C398F] leading-tight tracking-tight mb-3"
+    >
+      Page Not Found
+    </h1>
+
+    <p class="text-sm text-gray-703 leading-relaxed max-w-md mx-auto mb-8">
+      The requested page or resource could not be found. It may have been removed, had its address
+      changed, or is temporarily unavailable.
+    </p>
+
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+      <button
+        type="button"
+        (click)="goBack()"
+        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[10px] border border-gray-700 bg-white text-gray-703 text-sm font-medium hover:bg-[#F5F7FA] hover:text-black-400 transition-colors"
+      >
+        <lucide-angular [img]="arrowLeftIcon" [size]="16" />
+        Go Back
+      </button>
+
+      <a
+        [routerLink]="homeRoute()"
+        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[10px] bg-primary-500 text-white text-sm font-semibold hover:bg-[#1565d8] transition-colors"
+      >
+        <lucide-angular [img]="isAuthenticated() ? homeIcon : loginIcon" [size]="16" />
+        {{ homeLabel() }}
+      </a>
+    </div>
+  </section>
+
+  @if (isStandalone) {
+    <footer class="mt-8 flex items-center justify-center gap-2 text-[10px] text-gray-400 font-medium">
+      <span>Powered by</span>
+      <a href="https://www.digitalbondmena.com/" rel="noopener noreferrer" target="_blank">
+        <img
+          src="/assets/images/shared/digital-bond-logo.webp"
+          width="22"
+          height="18"
+          alt="Digital Bond"
+        />
+      </a>
+      <span>Digital Bond</span>
+    </footer>
+  }
+</div>

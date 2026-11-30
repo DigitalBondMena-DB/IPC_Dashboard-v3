@@ -25,6 +25,16 @@ export default [
             (m) => m.FilterResultsComponent,
           ),
       },
+      {
+        path: 'not-found',
+        loadComponent: () =>
+          import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+      },
+      {
+        path: '**',
+        loadComponent: () =>
+          import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+      },
     ],
   },
 ] as Routes;

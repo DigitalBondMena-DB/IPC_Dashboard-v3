@@ -462,12 +462,12 @@ export class SurveyStructureStateService implements OnDestroy {
     const targetValue = isChecked !== undefined ? isChecked : !!node.get('asks_department')?.value;
     const id = node.get('id')?.value;
 
-    // 1. ALWAYS update UI immediately and synchronously for node and all descendants
+    // 1. ALWAYS update UI immediately and synchronously for node, siblings, and all their descendants
     node.get('asks_department')?.setValue(targetValue, { emitEvent: false });
     if (targetValue) {
-      this.setDescendantsAsksDeptState(node, true, true);
+      this.setSiblingsAndDescendantsAsksDeptState(node, true, true);
     } else {
-      this.setDescendantsAsksDeptState(node, false, false);
+      this.setSiblingsAndDescendantsAsksDeptState(node, false, false);
     }
 
     // 2. Debounce backend synchronization to avoid racing and duplicate toggles
@@ -512,7 +512,7 @@ export class SurveyStructureStateService implements OnDestroy {
       next: () => {
         this.asksDeptInFlight.delete(id);
         const newPersisted = !persistedValue;
-        this.persistedAsksDeptState.set(id, newPersisted);
+        this.syncPersistedAsksDeptState(node, id, newPersisted);
         this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
 
         const latestUiValue = !!node.get('asks_department')?.value;
@@ -523,13 +523,24 @@ export class SurveyStructureStateService implements OnDestroy {
       error: (err) => {
         this.asksDeptInFlight.delete(id);
 
-        // Rollback: Revert node and all descendants to persisted backend state
+        // Rollback: Revert node, siblings, and all their descendants to persisted backend state
         const rollbackValue = this.persistedAsksDeptState.get(id) ?? false;
         node.get('asks_department')?.setValue(rollbackValue, { emitEvent: false });
-        if (rollbackValue) {
-          this.setDescendantsAsksDeptState(node, true, true);
-        } else {
-          this.setDescendantsAsksDeptState(node, false, false);
+        this.setDescendantsAsksDeptState(node, rollbackValue, rollbackValue);
+
+        const parentArray = node.parent;
+        if (parentArray instanceof FormArray && parentArray !== this.domains) {
+          parentArray.controls.forEach((sibling) => {
+            if (sibling === node) return;
+            const siblingGroup = sibling as FormGroup;
+            const siblingId = siblingGroup.get('id')?.value;
+            const siblingRollback =
+              siblingId && this.persistedAsksDeptState.has(siblingId)
+                ? this.persistedAsksDeptState.get(siblingId)!
+                : rollbackValue;
+            siblingGroup.get('asks_department')?.setValue(siblingRollback, { emitEvent: false });
+            this.setDescendantsAsksDeptState(siblingGroup, siblingRollback, siblingRollback);
+          });
         }
 
         this.messageService.add({
@@ -539,6 +550,58 @@ export class SurveyStructureStateService implements OnDestroy {
         });
       },
     });
+  }
+
+  private syncPersistedAsksDeptState(node: FormGroup, id: string | number, value: boolean) {
+    this.persistedAsksDeptState.set(id, value);
+    this.setDescendantsPersistedAsksDeptState(node, value);
+
+    const parentArray = node.parent;
+    if (parentArray instanceof FormArray && parentArray !== this.domains) {
+      parentArray.controls.forEach((sibling) => {
+        if (sibling === node) return;
+        const siblingGroup = sibling as FormGroup;
+        const siblingId = siblingGroup.get('id')?.value;
+        if (siblingId) {
+          this.persistedAsksDeptState.set(siblingId, value);
+        }
+        this.setDescendantsPersistedAsksDeptState(siblingGroup, value);
+      });
+    }
+  }
+
+  private setDescendantsPersistedAsksDeptState(node: FormGroup, value: boolean) {
+    const subdomains = this.getSubdomains(node);
+    if (!subdomains) return;
+    subdomains.controls.forEach((child) => {
+      const childGroup = child as FormGroup;
+      const childId = childGroup.get('id')?.value;
+      if (childId) {
+        this.persistedAsksDeptState.set(childId, value);
+      }
+      this.setDescendantsPersistedAsksDeptState(childGroup, value);
+    });
+  }
+
+  private setSiblingsAndDescendantsAsksDeptState(
+    node: FormGroup,
+    isAsksDept: boolean,
+    isDisabled: boolean,
+  ) {
+    this.setDescendantsAsksDeptState(node, isAsksDept, isDisabled);
+
+    const parentArray = node.parent;
+    if (parentArray instanceof FormArray && parentArray !== this.domains) {
+      parentArray.controls.forEach((sibling) => {
+        if (sibling === node) return;
+        const siblingGroup = sibling as FormGroup;
+        const ctrl = siblingGroup.get('asks_department');
+        if (ctrl) {
+          ctrl.setValue(isAsksDept, { emitEvent: false });
+        }
+        this.setDescendantsAsksDeptState(siblingGroup, isAsksDept, isDisabled);
+      });
+    }
   }
 
   private setDescendantsAsksDeptState(node: FormGroup, isAsksDept: boolean, isDisabled: boolean) {
