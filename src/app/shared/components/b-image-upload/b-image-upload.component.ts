@@ -52,8 +52,8 @@ export class BImageUploadComponent implements ControlValueAccessor {
     image: ImageIcon,
   };
 
-  onChange: any = () => {};
-  onTouched: any = () => {};
+  onChange: (value: unknown) => void = () => undefined;
+  onTouched: () => void = () => undefined;
 
   onFileSelected(event: Event): void {
     const element = event.target as HTMLInputElement;
@@ -120,7 +120,7 @@ export class BImageUploadComponent implements ControlValueAccessor {
   }
 
   // ControlValueAccessor implementation
-  writeValue(value: any): void {
+  writeValue(value: unknown): void {
     if (value instanceof File) {
       this.handleFile(value);
     } else if (typeof value === 'string' && value.trim() !== '') {
@@ -133,11 +133,11 @@ export class BImageUploadComponent implements ControlValueAccessor {
     }
   }
 
-  registerOnChange(fn: any): void {
+  registerOnChange(fn: (value: unknown) => void): void {
     this.onChange = fn;
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 

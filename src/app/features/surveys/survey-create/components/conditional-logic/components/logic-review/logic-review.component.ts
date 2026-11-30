@@ -56,7 +56,9 @@ export class LogicReviewComponent implements OnInit {
       ...r,
       index,
       triggerLabel: r.triggerQuestion.text,
-      targetLabel: this.state.getQuestionTextById(r.rule.target_question_id || r.rule.target_question_ids?.[0])
+      targetLabel: this.state.getQuestionTextById(
+        r.rule.target_question_id || r.rule.target_question_ids?.[0] || null,
+      )
     }));
   });
 
@@ -71,7 +73,7 @@ export class LogicReviewComponent implements OnInit {
 
     return {
       form,
-      triggerOptions: this.getReviewTriggerOptions(triggerId),
+      triggerOptions: this.getReviewTriggerOptions(),
       questionOptions: this.state.getQuestionOptions(triggerId),
       targetOptions: this.getReviewTargetOptions(triggerId),
       targetAnswerOptions: this.state.getQuestionOptions(targetId),
@@ -100,7 +102,7 @@ export class LogicReviewComponent implements OnInit {
     }
   }
 
-  onDomainFilterSelect(event: any) {
+  onDomainFilterSelect(event: { node?: { key?: string } }) {
     this.reviewDomainFilterId.set(event.node?.key || null);
   }
 
@@ -129,7 +131,7 @@ export class LogicReviewComponent implements OnInit {
     this.reviewEditForm.set(form);
   }
 
-  saveReviewRule(index: number) {
+  saveReviewRule() {
     const form = this.reviewEditForm();
     if (!form || form.invalid) {
       form?.markAllAsTouched();
@@ -167,7 +169,7 @@ export class LogicReviewComponent implements OnInit {
   }
 
   // Pre-calculated options helpers
-  getReviewTriggerOptions(currentId: number | null) {
+  getReviewTriggerOptions() {
     return this.state.allQuestions().map((q) => ({ label: q.text, value: q.id }));
   }
 
@@ -217,7 +219,7 @@ export class LogicReviewComponent implements OnInit {
     this.state.surveyPage.set(1);
   }
 
-  onSurveyScroll(event: any) {
+  onSurveyScroll() {
     if (this.surveysResource.isLoading()) return;
     this.state.surveyPage.update((p) => p + 1);
   }

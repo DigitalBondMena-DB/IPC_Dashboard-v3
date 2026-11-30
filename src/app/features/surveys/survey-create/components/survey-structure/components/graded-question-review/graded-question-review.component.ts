@@ -40,16 +40,20 @@ export class GradedQuestionReviewComponent {
     return this.state.getQuestions(node);
   }
 
-  getMaxQuestionScore(weights: any) {
+  getMaxQuestionScore(weights: Record<string, number>) {
     return this.state.getMaxQuestionScore(weights);
   }
 
-  onEditFromGradedReview(item: any) {
+  onEditFromGradedReview(item: {
+    domainNode: FormGroup;
+    breadcrumbs: string[];
+    questionIndex: number;
+  }) {
     this.state.prepareEditQuestion(item.domainNode, item.breadcrumbs, item.questionIndex);
     this.router.navigate(['../graded'], { relativeTo: this.route, queryParams: { from: 'review' } });
   }
 
-  onDeleteFromGradedReview(item: any) {
+  onDeleteFromGradedReview(item: { domainNode: FormGroup; questionIndex: number }) {
     this.state.getQuestions(item.domainNode).removeAt(item.questionIndex);
     this.state.syncDomains();
   }

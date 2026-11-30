@@ -1,8 +1,15 @@
 import { API_CONFIG } from '@/core/config/api.config';
-import { HttpService } from '@/core/services/http.service';
+import { HttpService, QueryParamsType } from '@/core/services/http.service';
 import { HttpResourceRef } from '@angular/common/http';
 import { computed, Injectable, Signal } from '@angular/core';
 import { Observable } from 'rxjs';
+import { TableRow } from '@shared/components/b-data-table/b-data-table.component';
+
+export interface UserListResponse {
+  data: TableRow[];
+  total: number;
+  last_page?: number;
+}
 
 export interface IUser {
   id: number;
@@ -14,6 +21,7 @@ export interface IUser {
   updated_at: string;
   updated_by: string;
   is_active: boolean;
+  [key: string]: unknown;
 }
 
 @Injectable({
@@ -24,17 +32,14 @@ export class UserManagementService extends HttpService {
     endpoint: string,
     userType: string,
     params: Signal<Record<string, string | number>>,
-  ): HttpResourceRef<any | undefined> {
-    const mergedParams = computed(() => {
-      let mergedParams: any = {};
+  ): HttpResourceRef<UserListResponse | undefined> {
+    const mergedParams = computed((): QueryParamsType => {
       if (userType === API_CONFIG.ENDPOINTS.USERS.TYPE.SUPER_ADMIN) {
-        mergedParams = { ...params(), is_super_admin: true };
-      } else {
-        mergedParams = { ...params(), entity_type: userType };
+        return { ...params(), is_super_admin: true };
       }
-      return mergedParams;
+      return { ...params(), entity_type: userType };
     });
-    return this.get<any>(endpoint, mergedParams);
+    return this.get<UserListResponse>(endpoint, mergedParams);
   }
 
   getUserById(endpoint: string, userType: string, id: string): HttpResourceRef<IUser | undefined> {
@@ -44,21 +49,30 @@ export class UserManagementService extends HttpService {
     return this.get<IUser>(`${endpoint}/${id}`, params);
   }
 
-  createUser(endpoint: string, userType: string, data: any): Observable<any> {
-    return this.post<any>(endpoint, {
+  createUser(
+    endpoint: string,
+    userType: string,
+    data: Record<string, unknown>,
+  ): Observable<unknown> {
+    return this.post<unknown>(endpoint, {
       ...data,
       type: userType,
     });
   }
 
-  updateUser(endpoint: string, userType: string, id: string, data: any): Observable<any> {
-    return this.put<any>(`${endpoint}/${id}`, {
+  updateUser(
+    endpoint: string,
+    userType: string,
+    id: string,
+    data: Record<string, unknown>,
+  ): Observable<unknown> {
+    return this.put<unknown>(`${endpoint}/${id}`, {
       ...data,
       type: userType,
     });
   }
 
-  toggleUser(endpoint: string, id: string): Observable<any> {
-    return this.post<any>(`${endpoint}/${id}/toggle`, {});
+  toggleUser(endpoint: string, id: string): Observable<{ message?: string }> {
+    return this.post<{ message?: string }>(`${endpoint}/${id}/toggle`, {});
   }
 }

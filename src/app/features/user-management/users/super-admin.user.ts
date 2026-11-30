@@ -2,7 +2,6 @@ import { Injectable } from '@angular/core';
 import { IFormField } from '@shared/models/form-field.model';
 import { BaseUser } from '../base/base-user';
 import { API_CONFIG } from '@/core/config/api.config';
-import { Validators } from '@angular/forms';
 
 @Injectable()
 export class SuperAdminUser extends BaseUser {
@@ -22,7 +21,7 @@ export class SuperAdminUser extends BaseUser {
     { field: 'is_active', header: 'Actions', type: 'toggle', customClass: 'justify-end' },
   ];
   override readonly entityEndpoint = API_CONFIG.ENDPOINTS.DIVISIONS;
-  override getRoleFields(isEdit?: boolean): IFormField[] {
+  override getRoleFields(): IFormField[] {
     return [
       
     ];

@@ -2,12 +2,11 @@ import {
   Component,
   input,
   output,
-  OnInit,
   ChangeDetectionStrategy,
   inject,
   effect,
 } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { IFormField } from '@shared/models/form-field.model';
 import { BInputComponent } from '../b-input/b-input.component';
@@ -34,7 +33,7 @@ import { computed } from '@angular/core';
   styleUrl: './b-form-builder.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BFormBuilderComponent implements OnInit {
+export class BFormBuilderComponent {
   private readonly fb = inject(FormBuilder);
   private readonly _AuthService = inject(AuthService);
 
@@ -49,18 +48,18 @@ export class BFormBuilderComponent implements OnInit {
 
   // Inputs
   fields = input.required<IFormField[]>();
-  initialData = input<any>({});
+  initialData = input<Record<string, unknown>>({});
   submitLabel = input<string>('Save Changes');
   cancelLabel = input<string>('Cancel');
   loading = input<boolean>(false);
-  groupValidators = input<any[]>([]);
+  groupValidators = input<ValidatorFn[]>([]);
 
   // Outputs
-  formSubmit = output<any>();
+  formSubmit = output<Record<string, unknown>>();
   formCancel = output<void>();
-  onSearch = output<{ key: string; text: string }>();
-  onScrollPagination = output<{ key: string; event: any }>();
-  onValueChange = output<{ key: string; value: any }>();
+  searched = output<{ key: string; text: string }>();
+  scrollPagination = output<{ key: string; event: { last: number } }>();
+  valueChange = output<{ key: string; value: unknown }>();
 
   form!: FormGroup;
 
@@ -75,7 +74,7 @@ export class BFormBuilderComponent implements OnInit {
       if (this.form && data) {
         // Only patch values that have actually changed to avoid overhead
         const currentValues = this.form.getRawValue();
-        const changedValues: any = {};
+        const changedValues: Record<string, unknown> = {};
         let hasChanges = false;
 
         Object.keys(data).forEach((key) => {
@@ -92,13 +91,11 @@ export class BFormBuilderComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void {}
-
   private buildForm(): void {
     const data = this.initialData() || {};
 
     if (!this.form) {
-      const group: any = {};
+      const group: Record<string, unknown[]> = {};
       this.filteredFields().forEach((field) => {
         group[field.key] = [
           { value: data[field.key] || '', disabled: !!field.disabled },
@@ -110,7 +107,7 @@ export class BFormBuilderComponent implements OnInit {
       // Listen for changes
       Object.keys(this.form.controls).forEach((key) => {
         this.form.get(key)?.valueChanges.subscribe((value) => {
-          this.onValueChange.emit({ key, value });
+          this.valueChange.emit({ key, value });
         });
       });
     } else {
@@ -132,7 +129,7 @@ export class BFormBuilderComponent implements OnInit {
           );
           this.form.addControl(field.key, newControl);
           newControl.valueChanges.subscribe((value) => {
-            this.onValueChange.emit({ key: field.key, value });
+            this.valueChange.emit({ key: field.key, value });
           });
         }
       });

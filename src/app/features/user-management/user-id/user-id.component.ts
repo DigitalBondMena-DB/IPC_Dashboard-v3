@@ -37,9 +37,9 @@ import { BaseIdComponent } from '@shared/base/base-id-component';
             [groupValidators]="groupValidators"
             (formSubmit)="onSubmit($event)"
             (formCancel)="onCancel()"
-            (onSearch)="onDropdownSearch($event)"
-            (onScrollPagination)="onDropdownScroll($event)"
-            (onValueChange)="onValueChange($event)"
+            (searched)="onDropdownSearch($event)"
+            (scrollPagination)="onDropdownScroll($event)"
+            (valueChange)="onValueChange($event)"
           />
         }
       </div>
@@ -77,7 +77,7 @@ export class UserIdComponent extends BaseIdComponent {
 
   constructor() {
     super();
-    this.initDependencies(this.config.getFormFields(this.isEdit()), this._Service);
+    this.initDependencies(this.config.getFormFields(this.isEdit()));
 
     // Sync initial user data to formValues signal (Effect is better than timeout in computed)
     effect(() => {
@@ -92,11 +92,11 @@ export class UserIdComponent extends BaseIdComponent {
     this.getAugmentedFields(this.config.getFormFields(this.isEdit()), this.isEdit()),
   );
 
-  override onValueChange(event: { key: string; value: any }) {
+  override onValueChange(event: { key: string; value: unknown }) {
     super.onValueChange(event, this.config.getFormFields(this.isEdit()));
   }
 
-  onSubmit(formData: any): void {
+  onSubmit(formData: Record<string, unknown>): void {
     this.isSubmitting.set(true);
     const id = this.id();
     const endpoint = this.config.endpoint;

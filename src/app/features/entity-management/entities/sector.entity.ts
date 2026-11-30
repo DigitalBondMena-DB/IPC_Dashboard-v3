@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Validators } from '@angular/forms';
 import { BaseEntity } from '../base/base-entity';
 import { API_CONFIG } from '@/core/config/api.config';
+import { IFormField } from '@shared/models/form-field.model';
 
 @Injectable()
 export class SectorEntity extends BaseEntity {
@@ -19,7 +20,7 @@ export class SectorEntity extends BaseEntity {
     { field: 'is_active', header: 'Actions', type: 'toggle', customClass: 'justify-end' },
   ];
 
-  override getFormFields(isEdit?: boolean): any[] {
+  override getFormFields(): IFormField[] {
     return [
       {
         key: 'name',

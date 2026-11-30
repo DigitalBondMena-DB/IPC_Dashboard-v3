@@ -1,5 +1,6 @@
 import { FormGroup } from '@angular/forms';
 import { IFormField } from '@shared/models/form-field.model';
+import { HttpService } from '@/core/services/http.service';
 
 export interface FacilityDepartmentFormStrategy {
   /**
@@ -16,11 +17,11 @@ export interface FacilityDepartmentFormStrategy {
    */
   handleValueChange(
     key: string,
-    value: any,
+    value: unknown,
     form: FormGroup,
     updateFieldsCallback: (fields: IFormField[]) => void,
     currentFields: IFormField[],
-    httpService: any
+    httpService: HttpService
   ): void;
 
   /**
@@ -36,6 +37,6 @@ export interface FacilityDepartmentFormStrategy {
     form: FormGroup,
     updateFieldsCallback: (fields: IFormField[]) => void,
     currentFields: IFormField[],
-    httpService: any // Will be injected by the component
+    httpService: HttpService // Will be injected by the component
   ): void;
 }

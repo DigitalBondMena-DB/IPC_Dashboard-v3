@@ -1,12 +1,51 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
-import { Router, ActivatedRoute } from '@angular/router';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { httpResource } from '@angular/common/http';
 import { API_CONFIG } from '@/core/config/api.config';
 import { SurveyService } from '@features/surveys/services/survey.service';
 import { SurveyLogicService } from '@features/surveys/services/survey-logic.service';
 import { MessageService, TreeNode } from 'primeng/api';
 import { distinctUntilChanged, pairwise, Observable } from 'rxjs';
+
+export interface LogicRuleData {
+  id: number;
+  action_type?: string;
+  trigger_answer?: string;
+  target_question_id?: number;
+  target_question_ids?: number[];
+  target_answer_options?: string[];
+  question_id?: number;
+  trigger_question?: { id: number };
+}
+
+export interface LogicQuestion {
+  id: number;
+  text: string;
+  domainIds?: string[];
+  logic_rules?: LogicRuleData[];
+  affected_by_rules?: LogicRuleData[];
+  meta_data?: { options?: string[] };
+}
+
+export interface LogicDomain {
+  id: number | string;
+  title: string;
+  questions?: LogicQuestion[];
+  sub_domains?: LogicDomain[];
+}
+
+export interface LogicSurveyData {
+  domains?: LogicDomain[];
+}
+
+export interface LogicRulePayload {
+  trigger_answer: string;
+  ui_action_type: string;
+  alert_type?: string;
+  target_question_ids?: number[];
+  target_answer_options?: string[];
+}
 
 @Injectable({
   providedIn: 'root',
@@ -43,28 +82,28 @@ export class ConditionalLogicStateService {
   readonly surveyOptions = computed(() => {
     const data = this.surveysResource.value();
     if (!data?.data) return [];
-    return data.data.map((s: any) => ({ label: s.name, value: s.id }));
+    return data.data.map((s) => ({ label: String(s['name'] || ''), value: s['id'] }));
   });
 
   // Active survey data
-  readonly surveyResource = httpResource<any>(() => {
+  readonly surveyResource = httpResource<LogicSurveyData>(() => {
     const surveyId = this.activeSurveyId();
     if (!surveyId) return undefined;
     return `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.SURVEYS.BASE}/${surveyId}`;
   });
 
-  readonly allQuestions = signal<any[]>([]);
+  readonly allQuestions = signal<LogicQuestion[]>([]);
 
   // Optimization: Question lookup map O(1)
   readonly questionsMap = computed(() => {
-    const map = new Map<number, any>();
+    const map = new Map<number, LogicQuestion>();
     this.allQuestions().forEach(q => map.set(q.id, q));
     return map;
   });
 
   readonly domainTreeNodes = signal<TreeNode[]>([]);
-  readonly selectedTreeNode = signal<any>(null);
-  readonly currentSubdomainQuestions = signal<any[]>([]);
+  readonly selectedTreeNode = signal<TreeNode | null>(null);
+  readonly currentSubdomainQuestions = signal<LogicQuestion[]>([]);
 
   // Refactored: Track editing IDs instead of counting FormGroups internally
   readonly editingIds = signal<Set<number | string>>(new Set());
@@ -78,14 +117,14 @@ export class ConditionalLogicStateService {
   readonly allLogicRules = computed(() => {
     const questions = this.allQuestions();
     const domainFilter = this.reviewDomainFilterId();
-    const rules: any[] = [];
+    const rules: { triggerQuestion: LogicQuestion; rule: LogicRuleData }[] = [];
     const ruleIds = new Set<number>();
 
     questions.forEach((q) => {
       if (domainFilter && !q.domainIds?.includes(domainFilter)) return;
 
       if (q.logic_rules) {
-        q.logic_rules.forEach((r: any) => {
+        q.logic_rules.forEach((r) => {
           if (!ruleIds.has(r.id)) {
             ruleIds.add(r.id);
             rules.push({ triggerQuestion: q, rule: r });
@@ -115,12 +154,12 @@ export class ConditionalLogicStateService {
     { label: 'Raise an Alarm', value: 'raise_alarm' },
   ];
 
-  processSurveyData(data: any) {
+  processSurveyData(data: LogicSurveyData) {
     const nodes: TreeNode[] = [];
-    const allQs: any[] = [];
+    const allQs: LogicQuestion[] = [];
 
     if (data.domains) {
-      data.domains.forEach((d: any) => {
+      data.domains.forEach((d) => {
         nodes.push(this.mapDomainToTreeNode(d, allQs));
       });
     }
@@ -129,14 +168,14 @@ export class ConditionalLogicStateService {
   }
 
   private mapDomainToTreeNode(
-    domain: any,
-    allQuestionsRef: any[],
+    domain: LogicDomain,
+    allQuestionsRef: LogicQuestion[],
     parentDomainIds: string[] = [],
   ): TreeNode {
     const currentDomainId = `domain_${domain.id}`;
     const domainIds = [...parentDomainIds, currentDomainId];
 
-    const questionsText = (domain.questions || []).map((q: any) => q.text).join(' ');
+    const questionsText = (domain.questions || []).map((q) => q.text).join(' ');
     const node: TreeNode & { searchTitle?: string } = {
       key: currentDomainId,
       label: domain.title,
@@ -145,14 +184,14 @@ export class ConditionalLogicStateService {
       searchTitle: `${domain.title} ${questionsText}`,
     };
 
-    const questions = (domain.questions || []).map((q: any) => ({
+    const questions = (domain.questions || []).map((q) => ({
       ...q,
       domainIds,
     }));
     allQuestionsRef.push(...questions);
 
     if (domain.sub_domains && domain.sub_domains.length > 0) {
-      node.children = domain.sub_domains.map((sd: any) =>
+      node.children = domain.sub_domains.map((sd) =>
         this.mapDomainToTreeNode(sd, allQuestionsRef, domainIds),
       );
       node.selectable = false;
@@ -163,7 +202,7 @@ export class ConditionalLogicStateService {
     return node;
   }
 
-  createRuleForm(triggerQuestionId: number | null, ruleData?: any): FormGroup {
+  createRuleForm(triggerQuestionId: number | null, ruleData?: LogicRuleData): FormGroup {
     let uiActionType = ruleData?.action_type || '';
     let alertType = null;
 
@@ -189,7 +228,7 @@ export class ConditionalLogicStateService {
     });
 
     group.get('target_answer_options')?.setValidators([
-      (control: any) => {
+      (control: AbstractControl) => {
         const actionType = group.get('ui_action_type')?.value;
         if (actionType === 'limited_answer' && (!control.value || control.value.length === 0)) {
           return { requiredAnswers: true };
@@ -199,9 +238,10 @@ export class ConditionalLogicStateService {
     ]);
 
     group.get('target_question_ids')?.setValidators([
-      (control: any) => {
+      (control: AbstractControl) => {
         const actionType = group.get('ui_action_type')?.value;
         if (
+          actionType &&
           ['show', 'hide', 'na', 'limited_answer'].includes(actionType) &&
           (!control.value || control.value.length === 0)
         ) {
@@ -212,7 +252,7 @@ export class ConditionalLogicStateService {
     ]);
 
     group.get('alert_type')?.setValidators([
-      (control: any) => {
+      (control: AbstractControl) => {
         const actionType = group.get('ui_action_type')?.value;
         if (actionType === 'alert' && !control.value) {
           return { required: true };
@@ -248,15 +288,17 @@ export class ConditionalLogicStateService {
     return group;
   }
 
-  getQuestionOptions(questionId: number | string | null): any[] {
+  getQuestionOptions(questionId: number | string | null): { label: string; value: string }[] {
     if (!questionId) return [];
     const q = this.questionsMap().get(Number(questionId));
     if (!q || !q.meta_data || !q.meta_data.options) return [];
     return q.meta_data.options.map((opt: string) => ({ label: opt, value: opt }));
   }
 
-  getTriggerQuestionOptions(currentRuleTriggerId: number | null): any[] {
-    const options = this.currentSubdomainQuestions().map((q: any) => ({
+  getTriggerQuestionOptions(
+    currentRuleTriggerId: number | null,
+  ): { label: string; value: number }[] {
+    const options = this.currentSubdomainQuestions().map((q) => ({
       label: q.text,
       value: q.id,
     }));
@@ -283,8 +325,12 @@ export class ConditionalLogicStateService {
   }
 
   // Refactored: Takes data directly instead of relying on Signal array mutation
-  saveLogicRule(payloadData: any, id?: number, triggerQId?: number): Observable<any> {
-    const payload = {
+  saveLogicRule(
+    payloadData: LogicRulePayload,
+    id?: number,
+    triggerQId?: number,
+  ): Observable<{ data?: { id?: number }; id?: number }> {
+    const payload: Record<string, unknown> = {
       trigger_answer: payloadData.trigger_answer,
       action_type: payloadData.ui_action_type === 'alert' ? payloadData.alert_type : payloadData.ui_action_type,
       target_question_id: payloadData.target_question_ids?.length ? payloadData.target_question_ids[0] : undefined,
@@ -299,7 +345,7 @@ export class ConditionalLogicStateService {
     }
   }
 
-  deleteLogicRule(ruleId: number): Observable<any> {
+  deleteLogicRule(ruleId: number): Observable<unknown> {
     return this.logicService.deleteLogicRule(ruleId);
   }
 }

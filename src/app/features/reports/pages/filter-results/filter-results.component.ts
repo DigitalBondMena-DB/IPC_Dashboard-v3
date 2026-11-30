@@ -90,7 +90,9 @@ export class FilterResultsComponent {
 
   readonly results = computed(() => {
     const val = this.resultsResource.value();
-    return val?.data?.recent_submissions || val?.data || [];
+    if (!val?.data) return [];
+    if (Array.isArray(val.data)) return val.data;
+    return val.data.recent_submissions || [];
   });
   readonly totalRecords = computed(() => this.resultsResource.value()?.total || 0);
   readonly isLoading = computed(() => this.resultsResource.isLoading());

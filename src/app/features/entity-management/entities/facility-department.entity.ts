@@ -17,7 +17,7 @@ export class FacilityDepartmentEntity extends BaseEntity {
     { field: 'is_active', header: 'Actions', type: 'toggle', customClass: 'justify-end' },
   ];
 
-  override getFormFields(isEdit?: boolean): IFormField[] {
+  override getFormFields(): IFormField[] {
     // We don't return fields here because FacilityDepartmentFormComponent handles the dynamic form
     return [];
   }

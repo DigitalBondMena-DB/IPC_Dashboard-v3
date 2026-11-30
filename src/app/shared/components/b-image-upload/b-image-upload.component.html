@@ -8,7 +8,10 @@
     [class.hover:border-primary-500]="!disabled()"
     [class.opacity-50]="disabled()"
     [class.cursor-not-allowed]="disabled()"
+    tabindex="0"
+    role="button"
     (click)="triggerUpload($event)"
+    (keydown.enter)="triggerUpload($event)"
   >
     <!-- Hidden File Input -->
     <input

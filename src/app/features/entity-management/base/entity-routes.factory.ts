@@ -1,12 +1,12 @@
 import { Type } from '@angular/core';
-import { Route } from '@angular/router';
+import { CanMatchFn, Data, Route } from '@angular/router';
 import { BaseEntity } from './base-entity';
 
 export function createEntityRoutes(
   path: string,
   entityClass: Type<BaseEntity>,
-  extraData: any = {},
-  canMatch: any[] = []
+  extraData: Data = {},
+  canMatch: CanMatchFn[] = []
 ): Route {
   return {
     path,

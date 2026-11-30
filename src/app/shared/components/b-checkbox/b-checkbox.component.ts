@@ -12,7 +12,12 @@ import { CommonModule } from '@angular/common';
       class="flex items-center gap-2 mt-3.5 cursor-pointer"
       [class.opacity-50]="disabled()"
       [class.pointer-events-none]="disabled()"
+      tabindex="0"
+      role="checkbox"
+      [attr.aria-checked]="value()"
       (click)="onToggle()"
+      (keydown.enter)="onToggle()"
+      (keydown.space)="onToggle(); $event.preventDefault()"
     >
       <div
         class="custom-checkbox flex items-center justify-center transition-all"
@@ -25,7 +30,7 @@ import { CommonModule } from '@angular/common';
         }
       </div>
       @if (label()) {
-        <label class="text-sm font-normal m-0 cursor-pointer text-gray-703">{{ label() }}</label>
+        <span class="text-sm font-normal m-0 cursor-pointer text-gray-703">{{ label() }}</span>
       }
     </div>
   `,
@@ -78,15 +83,15 @@ export class BCheckboxComponent implements ControlValueAccessor {
   label = input<string>('');
   shape = input<'circle' | 'square'>('square');
 
-  change = output<boolean>();
+  changed = output<boolean>();
 
   value = signal<boolean>(false);
   disabled = signal<boolean>(false);
 
   readonly CheckIcon = Check;
 
-  onChange: any = () => {};
-  onTouched: any = () => {};
+  onChange: (value: boolean) => void = () => undefined;
+  onTouched: () => void = () => undefined;
 
   onToggle() {
     if (this.disabled()) return;
@@ -94,18 +99,18 @@ export class BCheckboxComponent implements ControlValueAccessor {
     this.value.set(newValue);
     this.onChange(newValue);
     this.onTouched();
-    this.change.emit(newValue);
+    this.changed.emit(newValue);
   }
 
-  writeValue(value: any): void {
+  writeValue(value: unknown): void {
     this.value.set(!!value);
   }
 
-  registerOnChange(fn: any): void {
+  registerOnChange(fn: (value: boolean) => void): void {
     this.onChange = fn;
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 

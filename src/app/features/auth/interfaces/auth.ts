@@ -18,5 +18,5 @@ export interface IUser {
   role: Role;
   has_full_access: boolean;
   entity_id?: string;
-  entity?: any;
+  entity?: Record<string, unknown>;
 }

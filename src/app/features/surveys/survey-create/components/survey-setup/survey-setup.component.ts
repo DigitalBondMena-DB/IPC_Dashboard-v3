@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, effect } from '@angular/core';
+import { Component, inject, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BFormBuilderComponent } from '@/shared/components/b-form-builder/b-form-builder.component';
@@ -8,7 +8,7 @@ import { Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { LucideAngularModule, Settings } from 'lucide-angular';
 import { BaseIdComponent } from '@shared/base/base-id-component';
-import { getCommonRelationalFields, COMMON_FIELD_KEYS } from '@shared/config/common-fields.config';
+import { getCommonRelationalFields } from '@shared/config/common-fields.config';
 import { FormCascadeUtil } from '@shared/utils/form-cascade.util';
 
 @Component({
@@ -35,9 +35,9 @@ import { FormCascadeUtil } from '@shared/utils/form-cascade.util';
         cancelLabel="Cancel"
         (formSubmit)="onSubmit($event)"
         (formCancel)="onCancel()"
-        (onSearch)="onDropdownSearch($event)"
-        (onScrollPagination)="onDropdownScroll($event)"
-        (onValueChange)="onValueChange($event)"
+        (searched)="onDropdownSearch($event)"
+        (scrollPagination)="onDropdownScroll($event)"
+        (valueChange)="onValueChange($event)"
       />
     </div>
   `,
@@ -91,7 +91,7 @@ export class SurveySetupComponent extends BaseIdComponent {
 
   constructor() {
     super();
-    this.initDependencies(this.rawFields, this.surveyService);
+    this.initDependencies(this.rawFields);
 
     // Sync initial survey data to formValues signal
     effect(() => {
@@ -103,34 +103,36 @@ export class SurveySetupComponent extends BaseIdComponent {
   }
 
   // Transform API response to match form keys and "Select All" logic
-  transformResponse(data: any): any {
+  transformResponse(data: Record<string, unknown>): Record<string, unknown> {
     if (!data) return {};
     const transformed = FormCascadeUtil.transformResponse(data, this.rawFields);
-    
+
     // Additional custom survey mappings
-    transformed.category_ids = data.categories?.map((c: any) => c.id) || [];
-    transformed.weighting_type = data.weighting_type || 'manual';
-    transformed.deadline_hours = data.deadline_hours?.toString() || '';
+    const categories = data['categories'] as { id: unknown }[] | undefined;
+    transformed['category_ids'] = categories?.map((c) => c.id) || [];
+    transformed['weighting_type'] = data['weighting_type'] || 'manual';
+    transformed['deadline_hours'] = data['deadline_hours']?.toString() || '';
 
     return transformed;
   }
 
   fields = computed(() => this.getAugmentedFields(this.rawFields, !!this.id()));
 
-  override onValueChange(event: { key: string; value: any }) {
+  override onValueChange(event: { key: string; value: unknown }) {
     super.onValueChange(event, this.rawFields);
   }
 
-  onSubmit(data: any) {
+  onSubmit(data: Record<string, unknown>) {
     this.isSubmitting.set(true);
     const payload = FormCascadeUtil.preparePayload(data, this.rawFields);
 
     // Custom survey deadline handling
-    const deadlineHours = payload.deadline_hours ? parseInt(payload.deadline_hours, 10) : 0;
+    const rawDeadline = payload['deadline_hours'];
+    const deadlineHours = rawDeadline ? parseInt(String(rawDeadline), 10) : 0;
     if (deadlineHours > 0) {
-      payload.deadline_hours = deadlineHours;
+      payload['deadline_hours'] = deadlineHours;
     } else {
-      delete payload.deadline_hours;
+      delete payload['deadline_hours'];
     }
 
     const obs = this.id()
@@ -138,13 +140,13 @@ export class SurveySetupComponent extends BaseIdComponent {
       : this.surveyService.createSurvey(payload);
 
     obs.subscribe({
-      next: (res: any) => {
+      next: (res) => {
         this.messageService.add({ severity: 'success', summary: 'Success', detail: res.message });
-        const newId = res.data?.id || this.id();
+        const newId = (res['data'] as { id?: string | number } | undefined)?.id || this.id();
         this.router.navigate(['/survey/edit', newId, 'preliminary-questions']);
         this.isSubmitting.set(false);
       },
-      error: (err: any) => {
+      error: (err: { error?: { message?: string } }) => {
         this.isSubmitting.set(false);
         this.messageService.add({
           severity: 'error',

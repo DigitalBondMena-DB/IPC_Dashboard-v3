@@ -2,6 +2,13 @@ import { HttpService } from '@/core/services/http.service';
 import { HttpResourceRef } from '@angular/common/http';
 import { Injectable, Signal, computed } from '@angular/core';
 import { Observable } from 'rxjs';
+import { TableRow } from '@shared/components/b-data-table/b-data-table.component';
+
+export interface EntityListResponse {
+  data: TableRow[];
+  total: number;
+  last_page?: number;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -12,7 +19,7 @@ export class EntityManagementService extends HttpService {
     entityType: string | (() => string | undefined) | undefined,
     params: Signal<Record<string, string | number>>,
     parentType?: string | (() => string | undefined) | undefined,
-  ): HttpResourceRef<any | undefined> {
+  ): HttpResourceRef<EntityListResponse | undefined> {
     const mergedParams = computed(() => {
       const p = { ...params() };
       const type = typeof entityType === 'function' ? entityType() : entityType;
@@ -27,14 +34,14 @@ export class EntityManagementService extends HttpService {
       return p;
     });
 
-    return this.get<any>(endpoint, mergedParams);
+    return this.get<EntityListResponse>(endpoint, mergedParams);
   }
 
   getEntityById(
     endpoint: string | (() => string | undefined),
     entityType: string | (() => string | undefined) | undefined,
     id: string | (() => string | null | undefined),
-  ): HttpResourceRef<any | undefined> {
+  ): HttpResourceRef<Record<string, unknown> | undefined> {
     const params = computed(() => {
       const p: Record<string, string> = {};
       const type = typeof entityType === 'function' ? entityType() : entityType;
@@ -51,35 +58,39 @@ export class EntityManagementService extends HttpService {
       return `${e}/${i}`;
     };
 
-    return this.get<any>(fullEndpoint, params);
+    return this.get<Record<string, unknown>>(fullEndpoint, params);
   }
 
-  createEntity(endpoint: string, entityType: string | undefined, data: any): Observable<any> {
+  createEntity(
+    endpoint: string,
+    entityType: string | undefined,
+    data: Record<string, unknown>,
+  ): Observable<unknown> {
     const body = { ...data };
     if (entityType) {
       body['type'] = entityType;
     }
-    return this.post<any>(endpoint, body);
+    return this.post<unknown>(endpoint, body);
   }
 
   updateEntity(
     endpoint: string,
     entityType: string | undefined,
     id: string,
-    data: any,
-  ): Observable<any> {
+    data: Record<string, unknown>,
+  ): Observable<unknown> {
     const body = { ...data };
     if (entityType) {
       body['type'] = entityType;
     }
-    return this.put<any>(`${endpoint}/${id}`, body);
+    return this.put<unknown>(`${endpoint}/${id}`, body);
   }
 
-  toggleEntity(endpoint: string, entityType: string | undefined, id: string): Observable<any> {
-    const body: Record<string, any> = {};
+  toggleEntity(endpoint: string, entityType: string | undefined, id: string): Observable<unknown> {
+    const body: Record<string, unknown> = {};
     if (entityType) {
       body['type'] = entityType;
     }
-    return this.post<any>(`${endpoint}/${id}/toggle`, body);
+    return this.post<unknown>(`${endpoint}/${id}/toggle`, body);
   }
 }

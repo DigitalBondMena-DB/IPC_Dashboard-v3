@@ -164,7 +164,7 @@ export class PreliminaryQuestionsFormComponent implements OnInit {
 
     this.optionsArray.clear();
     if (question.meta_data?.options) {
-      question.meta_data.options.forEach((opt: any) => {
+      question.meta_data.options.forEach((opt) => {
         this.optionsArray.push(this.fb.control(opt.label, Validators.required));
       });
       // Important to set showOptions if backend loaded
@@ -187,7 +187,7 @@ export class PreliminaryQuestionsFormComponent implements OnInit {
         type: formValue.type,
         hint: formValue.hint || null,
         description: formValue.description || null,
-        meta_data: null,
+        meta_data: undefined,
       };
 
       if (this.showOptions()) {

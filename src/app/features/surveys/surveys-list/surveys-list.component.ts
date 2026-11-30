@@ -38,7 +38,7 @@ export class SurveysListComponent {
       field: 'weighting_type',
       header: 'Calculation Method',
       sortable: true,
-      transform: (value: string) => {
+      transform: (value: unknown) => {
         switch (value) {
           case 'manual':
             return 'Weighted';
@@ -65,7 +65,16 @@ export class SurveysListComponent {
   ];
 
   // State
-  params = signal<any>({
+  params = signal<{
+    page: number;
+    per_page: number;
+    search: string;
+    sort_by: string;
+    sort_dir: string;
+    date_from: string;
+    date_to: string;
+    [key: string]: string | number;
+  }>({
     page: 1,
     per_page: 10,
     search: '',
@@ -79,7 +88,7 @@ export class SurveysListComponent {
   // Data Resource
   surveysResource = this._SurveyService.getSurveys(this.params);
 
-  localData = signal<any[]>([]);
+  localData = signal<Record<string, unknown>[]>([]);
 
   constructor() {
     effect(() => {
@@ -122,17 +131,18 @@ export class SurveysListComponent {
     }));
   }
 
-  onToggle(event: { item: any; field: string; value: boolean }) {
-    const originalStatus = event.item.is_active;
+  onToggle(event: { item: Record<string, unknown>; field: string; value: boolean }) {
+    const originalStatus = event.item['is_active'];
+    const itemId = event.item['id'] as string | number;
 
     // Optimistic update
     this.localData.update((data) =>
       data.map((item) =>
-        item.id === event.item.id ? { ...item, is_active: !originalStatus } : item,
+        item['id'] === itemId ? { ...item, is_active: !originalStatus } : item,
       ),
     );
 
-    this._SurveyService.toggleSurvey(event.item.id).subscribe({
+    this._SurveyService.toggleSurvey(itemId).subscribe({
       next: (res) => {
         this._MessageService.add({
           summary: 'Success',
@@ -143,7 +153,7 @@ export class SurveysListComponent {
         // Revert on error
         this.localData.update((data) =>
           data.map((item) =>
-            item.id === event.item.id ? { ...item, is_active: originalStatus } : item,
+            item['id'] === itemId ? { ...item, is_active: originalStatus } : item,
           ),
         );
         this._MessageService.add({
@@ -155,14 +165,15 @@ export class SurveysListComponent {
     });
   }
 
-  onDuplicate(item: any) {
-    this._SurveyService.duplicateSurvey(item.id).subscribe({
+  onDuplicate(item: Record<string, unknown>) {
+    this._SurveyService.duplicateSurvey(item['id'] as string | number).subscribe({
       next: (res) => {
         this._MessageService.add({
           summary: 'Success',
           detail: `Entity Duplicated successfully`,
         });
-        this.router.navigate(['/survey/edit', res.data.id]);
+        const newId = (res['data'] as { id?: string | number } | undefined)?.id;
+        this.router.navigate(['/survey/edit', newId]);
       },
       error: () => {
         this._MessageService.add({
@@ -180,7 +191,7 @@ export class SurveysListComponent {
     this.router.navigate(['/survey/create/setup']);
   }
 
-  onEdit(item: any) {
-    this.router.navigate(['/survey/edit', item.id]);
+  onEdit(item: Record<string, unknown>) {
+    this.router.navigate(['/survey/edit', item['id']]);
   }
 }

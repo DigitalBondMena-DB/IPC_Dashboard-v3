@@ -56,11 +56,10 @@ export class SurveyCreateComponent implements OnInit {
 
   id = signal<string | null>(this.route.snapshot.paramMap.get('id'));
   surveyResource = this.surveyService.getSurveyById(this.id);
-  surveyData = computed<any>(() => this.surveyResource.value());
+  surveyData = computed(() => this.surveyResource.value());
 
   currentStep = signal(0);
 
-  constructor() {}
   ngOnInit(): void {
     this.checkRoute();
     this.router.events.subscribe(() => {
@@ -101,7 +100,7 @@ export class SurveyCreateComponent implements OnInit {
   publishSurvey() {
     const data = this.surveyData();
 
-    if (!data.is_active) {
+    if (!data?.['is_active']) {
       this.surveyService.toggleSurvey(this.id()!).subscribe({
         next: () => {
           this.router.navigate(['/survey']);

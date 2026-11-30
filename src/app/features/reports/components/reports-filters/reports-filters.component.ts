@@ -35,7 +35,7 @@ import { BDateRangePickerComponent } from '@/shared/components/b-date-range-pick
       <div class="flex flex-col gap-4">
         <!-- Governorate -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold">Governorate</label>
+          <span class="text-sm font-semibold">Governorate</span>
           <app-b-select
             placeholder="Select governorate name..."
             [options]="governorateOptions()"
@@ -43,14 +43,14 @@ import { BDateRangePickerComponent } from '@/shared/components/b-date-range-pick
             (ngModelChange)="onGovernorateChange($event)"
             [virtualScroll]="true"
             [filter]="true"
-            (onScrollPagination)="onDropdownScroll(govState, governoratesResource, $event)"
-            (onSearch)="onDropdownSearch(govState, $event)"
+            (scrollPagination)="onDropdownScroll(govState, governoratesResource, $event)"
+            (searched)="onDropdownSearch(govState, $event)"
           />
         </div>
 
         <!-- Directorate -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold">Directorate</label>
+          <span class="text-sm font-semibold">Directorate</span>
           <app-b-select
             placeholder="Select directorate name..."
             [options]="directorateOptions()"
@@ -60,14 +60,14 @@ import { BDateRangePickerComponent } from '@/shared/components/b-date-range-pick
             (ngModelChange)="onDirectorateChange($event)"
             [virtualScroll]="true"
             [filter]="true"
-            (onScrollPagination)="onDropdownScroll(dirState, directoratesResource, $event)"
-            (onSearch)="onDropdownSearch(dirState, $event)"
+            (scrollPagination)="onDropdownScroll(dirState, directoratesResource, $event)"
+            (searched)="onDropdownSearch(dirState, $event)"
           />
         </div>
 
         <!-- Hospital -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold">Hospital</label>
+          <span class="text-sm font-semibold">Hospital</span>
           <app-b-select
             placeholder="Select hospital name..."
             [options]="hospitalOptions()"
@@ -77,14 +77,14 @@ import { BDateRangePickerComponent } from '@/shared/components/b-date-range-pick
             (ngModelChange)="onHospitalChange($event)"
             [virtualScroll]="true"
             [filter]="true"
-            (onScrollPagination)="onDropdownScroll(hosState, hospitalsResource, $event)"
-            (onSearch)="onDropdownSearch(hosState, $event)"
+            (scrollPagination)="onDropdownScroll(hosState, hospitalsResource, $event)"
+            (searched)="onDropdownSearch(hosState, $event)"
           />
         </div>
 
         <!-- Division -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold">Division</label>
+          <span class="text-sm font-semibold">Division</span>
           <app-b-multi-select
             placeholder="Select division name..."
             [options]="divisionOptions()"
@@ -92,14 +92,14 @@ import { BDateRangePickerComponent } from '@/shared/components/b-date-range-pick
             (ngModelChange)="selectedDivisions.set($event)"
             [virtualScroll]="true"
             [filter]="true"
-            (onScrollPagination)="onDropdownScroll(divState, divisionsResource, $event)"
-            (onSearch)="onDropdownSearch(divState, $event)"
+            (scrollPagination)="onDropdownScroll(divState, divisionsResource, $event)"
+            (searched)="onDropdownSearch(divState, $event)"
           />
         </div>
 
         <!-- Surveyor -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold">Surveyor</label>
+          <span class="text-sm font-semibold">Surveyor</span>
           <app-b-select
             placeholder="Select surveyor name..."
             [options]="surveyorOptions()"
@@ -107,14 +107,14 @@ import { BDateRangePickerComponent } from '@/shared/components/b-date-range-pick
             (ngModelChange)="selectedSurveyor.set($event)"
             [virtualScroll]="true"
             [filter]="true"
-            (onScrollPagination)="onDropdownScroll(surState, surveyorsResource, $event)"
-            (onSearch)="onDropdownSearch(surState, $event)"
+            (scrollPagination)="onDropdownScroll(surState, surveyorsResource, $event)"
+            (searched)="onDropdownSearch(surState, $event)"
           />
         </div>
 
         <!-- Date -->
         <div class="flex flex-col gap-1.5 relative">
-          <label class="text-sm font-semibold">Date</label>
+          <span class="text-sm font-semibold">Date</span>
           <app-b-date-range-picker
             opens="right"
             drops="up"
@@ -153,7 +153,7 @@ export class ReportsFiltersComponent implements OnInit {
     return {
       searchTerm: signal(''),
       page: signal(1),
-      accumulated: signal<any[]>([]),
+      accumulated: signal<Record<string, unknown>[]>([]),
     };
   }
 
@@ -165,8 +165,8 @@ export class ReportsFiltersComponent implements OnInit {
 
   // Resources
   readonly governoratesParams = computed(() => {
-    const p: any = { per_page: 25, page: this.govState.page() };
-    if (this.govState.searchTerm()) p.search = this.govState.searchTerm();
+    const p: Record<string, string | number> = { per_page: 25, page: this.govState.page() };
+    if (this.govState.searchTerm()) p['search'] = this.govState.searchTerm();
     return p;
   });
   readonly governoratesResource = this.entityService.getEntities(
@@ -176,12 +176,12 @@ export class ReportsFiltersComponent implements OnInit {
   );
 
   readonly directoratesParams = computed(() => {
-    const p: any = {
+    const p: Record<string, string | number> = {
       per_page: 25,
       page: this.dirState.page(),
       parent_id: this.selectedGovernorate() || '',
     };
-    if (this.dirState.searchTerm()) p.search = this.dirState.searchTerm();
+    if (this.dirState.searchTerm()) p['search'] = this.dirState.searchTerm();
     return p;
   });
   readonly directoratesResource = this.entityService.getEntities(
@@ -191,12 +191,12 @@ export class ReportsFiltersComponent implements OnInit {
   );
 
   readonly hospitalsParams = computed(() => {
-    const p: any = {
+    const p: Record<string, string | number> = {
       per_page: 25,
       page: this.hosState.page(),
       parent_id: this.selectedDirectorate() || '',
     };
-    if (this.hosState.searchTerm()) p.search = this.hosState.searchTerm();
+    if (this.hosState.searchTerm()) p['search'] = this.hosState.searchTerm();
     return p;
   });
   readonly hospitalsResource = this.entityService.getEntities(
@@ -206,18 +206,18 @@ export class ReportsFiltersComponent implements OnInit {
   );
 
   readonly divisionsParams = computed(() => {
-    const p: any = { per_page: 25, page: this.divState.page() };
-    if (this.divState.searchTerm()) p.search = this.divState.searchTerm();
+    const p: Record<string, string | number> = { per_page: 25, page: this.divState.page() };
+    if (this.divState.searchTerm()) p['search'] = this.divState.searchTerm();
     return p;
   });
-  readonly divisionsResource = this.entityService.get<any>(
-    API_CONFIG.ENDPOINTS.DIVISIONS,
-    this.divisionsParams,
-  );
+  readonly divisionsResource = this.entityService.get<{
+    data: Record<string, unknown>[];
+    last_page?: number;
+  }>(API_CONFIG.ENDPOINTS.DIVISIONS, this.divisionsParams);
 
   readonly surveyorsParams = computed(() => {
-    const p: any = { per_page: 25, page: this.surState.page() };
-    if (this.surState.searchTerm()) p.search = this.surState.searchTerm();
+    const p: Record<string, string | number> = { per_page: 25, page: this.surState.page() };
+    if (this.surState.searchTerm()) p['search'] = this.surState.searchTerm();
     return p;
   });
   readonly surveyorsResource = this.userManagementService.getUsers(
@@ -254,25 +254,37 @@ export class ReportsFiltersComponent implements OnInit {
     }
   }
 
-  private setupAccumulation(state: any, resource: any) {
+  private setupAccumulation(
+    state: ReturnType<ReportsFiltersComponent['createDropdownState']>,
+    resource: {
+      isLoading: () => boolean;
+      value: () => { data?: Record<string, unknown>[]; last_page?: number } | undefined;
+    },
+  ) {
     effect(() => {
       if (resource.isLoading()) return;
       const res = resource.value();
       if (res?.data) {
         if (state.page() === 1) state.accumulated.set(res.data);
-        else state.accumulated.update((prev: any[]) => [...prev, ...res.data]);
+        else state.accumulated.update((prev) => [...prev, ...res.data!]);
       } else if (!res && !resource.isLoading()) {
         if (state.page() === 1) state.accumulated.set([]);
       }
     });
   }
 
-  private mapOptions(state: any, resource: any) {
-    const options = state
+  private mapOptions(
+    state: ReturnType<ReportsFiltersComponent['createDropdownState']>,
+    resource: { value: () => { last_page?: number } | undefined },
+  ) {
+    const options: { label: string | null; value: unknown }[] = state
       .accumulated()
-      .map((e: any) => ({ label: e.name || e.username || e.label, value: e.id }));
+      .map((e) => ({
+        label: String(e['name'] || e['username'] || e['label'] || ''),
+        value: e['id'],
+      }));
     const res = resource.value();
-    if (res && state.page() < res.last_page) {
+    if (res && res.last_page && state.page() < res.last_page) {
       options.push({ label: null, value: undefined });
     }
     return options;
@@ -288,7 +300,14 @@ export class ReportsFiltersComponent implements OnInit {
   readonly divisionOptions = computed(() => this.mapOptions(this.divState, this.divisionsResource));
   readonly surveyorOptions = computed(() => this.mapOptions(this.surState, this.surveyorsResource));
 
-  onDropdownScroll(state: any, resource: any, event: any) {
+  onDropdownScroll(
+    state: ReturnType<ReportsFiltersComponent['createDropdownState']>,
+    resource: {
+      isLoading: () => boolean;
+      value: () => { last_page?: number } | undefined;
+    },
+    event: { last?: number },
+  ) {
     if (resource.isLoading()) return;
     const lastVisible = event?.last || 0;
     const count = state.accumulated().length;
@@ -298,13 +317,16 @@ export class ReportsFiltersComponent implements OnInit {
     }
   }
 
-  onDropdownSearch(state: any, search: string) {
+  onDropdownSearch(
+    state: ReturnType<ReportsFiltersComponent['createDropdownState']>,
+    search: string,
+  ) {
     state.searchTerm.set(search || '');
     state.page.set(1);
   }
 
-  onGovernorateChange(id: any) {
-    this.selectedGovernorate.set(id);
+  onGovernorateChange(id: unknown) {
+    this.selectedGovernorate.set(id as number | null);
     this.selectedDirectorate.set(null);
     this.selectedHospital.set(null);
     this.dirState.page.set(1);
@@ -313,19 +335,19 @@ export class ReportsFiltersComponent implements OnInit {
     this.hosState.accumulated.set([]);
   }
 
-  onDirectorateChange(id: any) {
-    this.selectedDirectorate.set(id);
+  onDirectorateChange(id: unknown) {
+    this.selectedDirectorate.set(id as number | null);
     this.selectedHospital.set(null);
     this.hosState.page.set(1);
     this.hosState.accumulated.set([]);
   }
 
-  onHospitalChange(id: any) {
-    this.selectedHospital.set(id);
+  onHospitalChange(id: unknown) {
+    this.selectedHospital.set(id as number | null);
   }
 
   applyFilter() {
-    const queryParams: any = {};
+    const queryParams: Record<string, unknown> = {};
     if (this.selectedHospital()) {
       queryParams['entity_id'] = this.selectedHospital();
       queryParams['entity_type'] = 'hospital';

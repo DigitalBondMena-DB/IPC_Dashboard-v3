@@ -14,7 +14,10 @@ import { LucideAngularModule, Check } from 'lucide-angular';
         <div
           class="flex items-center flex-1 last:flex-none"
           [class.cursor-pointer]="i <= currentStep()"
+          tabindex="0"
+          role="button"
           (click)="onStepClick(i)"
+          (keydown.enter)="onStepClick(i)"
         >
           <div class="flex items-center gap-1.25">
             <div

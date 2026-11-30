@@ -26,8 +26,9 @@
       />
 
       <div>
-        <label class="block text-sm font-medium text-black-400 mb-1">Question Description</label>
+        <label for="prelim_q_description" class="block text-sm font-medium text-black-400 mb-1">Question Description</label>
         <textarea
+          id="prelim_q_description"
           formControlName="description"
           placeholder="Enter question description..."
           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[100px] text-black-400"
@@ -46,7 +47,7 @@
         />
       </div>
       <div>
-        <label class="block text-sm font-medium text-black-400 mb-1">Answers Hint</label>
+        <span class="block text-sm font-medium text-black-400 mb-1">Answers Hint</span>
         <p-editor
           formControlName="hint"
           [style]="{ height: '150px' }"
@@ -66,7 +67,7 @@
       @if (showOptions()) {
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <label class="text-sm font-medium text-black-400">Answer Choices</label>
+            <span class="text-sm font-medium text-black-400">Answer Choices</span>
             <button
               type="button"
               (click)="addOption()"

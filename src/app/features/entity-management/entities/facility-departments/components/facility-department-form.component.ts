@@ -3,7 +3,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { BPageHeaderComponent } from '@shared/components/b-page-header/b-page-header.component';
 import { BFormBuilderComponent } from '@shared/components/b-form-builder/b-form-builder.component';
-import { AuthService } from '@/core/services/auth.service';
 import { HttpService } from '@/core/services/http.service';
 import { MessageService } from 'primeng/api';
 import { IFormField } from '@shared/models/form-field.model';
@@ -35,9 +34,9 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
             [loading]="isSubmitting()"
             [submitLabel]="submitLabel()"
             [groupValidators]="groupValidators"
-            (onValueChange)="onValueChange($event)"
-            (onSearch)="onSearch($event)"
-            (onScrollPagination)="onDropdownScroll($event)"
+            (valueChange)="onValueChange($event)"
+            (searched)="onSearch($event)"
+            (scrollPagination)="onDropdownScroll($event)"
             (formSubmit)="onSubmit($event)"
             (formCancel)="onCancel()"
           ></app-b-form-builder>
@@ -59,12 +58,12 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
   @ViewChild('formBuilder') formBuilder!: BFormBuilderComponent;
 
   strategy!: FacilityDepartmentFormStrategy;
-  
+
   readonly id = signal<string | null>(this.route.snapshot.paramMap.get('id'));
   readonly isEdit = computed(() => !!this.id());
   readonly title = computed(() => `${this.isEdit() ? 'Edit' : 'Create'} Facility Department`);
   readonly submitLabel = computed(() => `${this.isEdit() ? 'Save Changes' : 'Create'}`);
-  
+
   entityResource = this._EntityService.getEntityById(
     () => 'facility-departments',
     () => undefined,
@@ -73,13 +72,15 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
 
   readonly isLoading = computed(() => (this.entityResource ? this.entityResource.isLoading() : false));
 
-  readonly departmentsResource = this._HttpService.get<any>('departments');
+  readonly departmentsResource = this._HttpService.get<
+    { id: unknown; name: string }[] | { data?: { id: unknown; name: string }[] }
+  >('departments');
 
   readonly groupValidators: ValidatorFn[] = [(control: AbstractControl): ValidationErrors | null => {
     const mainDept = control.get('main_department_id')?.value;
     const name = control.get('name')?.value;
     const entityId = control.get('entity_id');
-    
+
     // We only require entity_id if the control exists in the form (i.e. super_admin)
     if (entityId && !entityId.value) return { missingEntity: true };
     if (!mainDept || !name) return { missingFields: true };
@@ -88,17 +89,17 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
 
   rawFields = signal<IFormField[]>([]);
   fields = computed(() => this.getAugmentedFields(this.rawFields(), this.isEdit()));
-  initialData = signal<any>({});
+  initialData = signal<Record<string, unknown>>({});
 
   constructor() {
     super();
     this.initializeStrategy();
-    
+
     effect(() => {
       const data = this.entityResource?.value();
       if (data && Object.keys(data).length > 0) {
         this.initialData.set({ ...data });
-        
+
         // Trigger strategy updates for loaded data
         if (this.formBuilder?.form) {
           Object.keys(data).forEach(key => {
@@ -118,14 +119,14 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
     // Populate standalone dropdowns (departments)
     effect(() => {
       const deptsRes = this.departmentsResource.value();
-      
+
       let needsUpdate = false;
       const currentFields = this.rawFields();
-      
+
       const updatedFields = currentFields.map(f => {
         if (f.key === 'main_department_id' && deptsRes) {
           const depts = Array.isArray(deptsRes) ? deptsRes : (deptsRes.data || []);
-          const options = depts.map((d: any) => ({ label: d.name, value: d.id }));
+          const options = depts.map((d) => ({ label: d.name, value: d.id }));
           if (JSON.stringify(f.options) !== JSON.stringify(options)) {
             needsUpdate = true;
             return { ...f, options, loading: this.departmentsResource.isLoading() };
@@ -150,14 +151,14 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
       this.strategy = new FacilityUserFormStrategy();
     } else {
       // Fallback strategy or throw error depending on requirements
-      this.strategy = new FacilityUserFormStrategy(); 
+      this.strategy = new FacilityUserFormStrategy();
     }
 
     this.rawFields.set(this.strategy.getFields());
-    this.initDependencies(this.rawFields(), this._EntityService);
+    this.initDependencies(this.rawFields());
   }
 
-  override onValueChange(event: { key: string; value: any }) {
+  override onValueChange(event: { key: string; value: unknown }) {
     super.onValueChange(event, this.rawFields());
 
     if (this.formBuilder?.form) {
@@ -187,16 +188,16 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
     }
   }
 
-  onSubmit(formData: any) {
+  onSubmit(formData: Record<string, unknown>) {
     this.isSubmitting.set(true);
 
     const payload = {
-      main_department_id: formData.main_department_id,
-      entity_id: formData.entity_id || null, // super_admin provides this, facility gets it implicitly on backend
-      name: formData.name,
+      main_department_id: formData['main_department_id'],
+      entity_id: formData['entity_id'] || null, // super_admin provides this, facility gets it implicitly on backend
+      name: formData['name'],
     };
 
-    const obs = this.isEdit() 
+    const obs = this.isEdit()
       ? this._HttpService.put(`facility-departments/${this.id()}`, payload)
       : this._HttpService.post('facility-departments', payload);
 

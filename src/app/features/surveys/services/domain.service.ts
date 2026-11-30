@@ -21,8 +21,8 @@ export interface DomainQuestion {
   is_scored: boolean;
   max_score?: number;
   order?: number;
-  meta_data?: any;
-  logic_rules?: any;
+  meta_data?: Record<string, unknown>;
+  logic_rules?: Record<string, unknown>[];
 }
 
 @Injectable({
@@ -33,15 +33,15 @@ export class DomainService extends HttpService {
     return `${API_CONFIG.ENDPOINTS.SURVEYS.DOMAINS}/${surveyId}`;
   }
 
-  createDomain(surveyId: string | number, data: DomainPayload): Observable<any> {
-    return this.post<any>(this.getBaseUrl(surveyId), data);
+  createDomain(surveyId: string | number, data: DomainPayload): Observable<unknown> {
+    return this.post<unknown>(this.getBaseUrl(surveyId), data);
   }
 
-  updateDomain(domainId: number, data: Partial<DomainPayload[]>): Observable<any> {
-    return this.http.put<any>(`${API_CONFIG.BASE_URL}${this.getBaseUrl(domainId)}`, data);
+  updateDomain(domainId: number, data: Partial<DomainPayload[]>): Observable<unknown> {
+    return this.http.put<unknown>(`${API_CONFIG.BASE_URL}${this.getBaseUrl(domainId)}`, data);
   }
 
-  deleteDomain(domainId: number): Observable<any> {
-    return this.http.delete<any>(`${API_CONFIG.BASE_URL}${this.getBaseUrl(domainId)}`);
+  deleteDomain(domainId: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${API_CONFIG.BASE_URL}${this.getBaseUrl(domainId)}`);
   }
 }

@@ -3,8 +3,9 @@ import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, FormArray, FormControl, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MessageService, TreeNode } from 'primeng/api';
-import { SurveyService } from '@features/surveys/services/survey.service';
-import { debounceTime, finalize } from 'rxjs';
+import { HttpResourceRef } from '@angular/common/http';
+import { SurveyResponse, SurveyService } from '@features/surveys/services/survey.service';
+import { debounceTime } from 'rxjs';
 
 @Injectable()
 export class SurveyStructureStateService implements OnDestroy {
@@ -41,24 +42,27 @@ export class SurveyStructureStateService implements OnDestroy {
   readonly domainTreeNodes = computed(() => {
     this.formValue(); // Track form changes
     const nodes: TreeNode[] = [];
-    this.domains.controls.forEach((d, i) => {
+    this.domains.controls.forEach((d) => {
       const domain = d as FormGroup;
       nodes.push(this.mapFormGroupToTreeNode(domain, [domain.get('title')?.value], 0));
     });
     return nodes;
   });
 
-  readonly selectedGradedTreeNode = signal<any>(null);
+  readonly selectedGradedTreeNode = signal<TreeNode | null>(null);
 
-  private lastSyncedSnapshot: any[] = [];
-  private surveyResource: any;
+  private lastSyncedSnapshot: Record<string, unknown>[] = [];
+  private surveyResource?: HttpResourceRef<SurveyResponse | undefined>;
   private readonly persistedNaState = new Map<string | number, boolean>();
-  private readonly naDebounceTimers = new Map<string | number, any>();
+  private readonly naDebounceTimers = new Map<string | number, ReturnType<typeof setTimeout>>();
   private readonly naInFlight = new Set<string | number>();
   private readonly persistedAsksDeptState = new Map<string | number, boolean>();
-  private readonly asksDeptDebounceTimers = new Map<string | number, any>();
+  private readonly asksDeptDebounceTimers = new Map<
+    string | number,
+    ReturnType<typeof setTimeout>
+  >();
   private readonly asksDeptInFlight = new Set<string | number>();
-  private syncDebounceTimer: any = null;
+  private syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     this.resetQuestionForm();
@@ -82,7 +86,7 @@ export class SurveyStructureStateService implements OnDestroy {
         const data = this.surveyResource?.value();
         if (data) {
           this.weightingType.set(data.weighting_type || 'question_count');
-          this.surveyName.set(data.title);
+          this.surveyName.set(data.title || '');
           if (data.domains && data.domains.length > 0) {
             this.patchDomains(data.domains);
             this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
@@ -125,60 +129,74 @@ export class SurveyStructureStateService implements OnDestroy {
     return true;
   }
 
-  patchDomains(domainsData: any[]) {
+  patchDomains(domainsData: Record<string, unknown>[]) {
     this.domains.clear();
     domainsData.forEach((d) => {
       this.domains.push(this.createDomainFormGroup(d));
     });
   }
 
-  createQuestionFormGroup(data: any = {}): FormGroup {
+  createQuestionFormGroup(data: Record<string, unknown> = {}): FormGroup {
     return this.fb.group({
-      id: [data.id || null],
-      domain_id: [data.domain_id || null],
-      text: [data.text || '', Validators.required],
-      description: [data.description || ''],
-      hint: [data.hint || null],
-      type: [data.type || 'radio'],
-      is_preliminary: [data.is_preliminary ?? false],
-      is_scored: [data.is_scored ?? true],
-      allow_any_level: [data.allow_any_level ?? false],
-      max_score: [data.max_score ?? 0],
-      weight: [data.weight ?? 0],
-      meta_data: [data.meta_data || null],
-      logic_rules: data.logic_rules instanceof FormControl ? data.logic_rules : new FormControl(data.logic_rules || []),
-      affected_by_rules: data.affected_by_rules instanceof FormControl ? data.affected_by_rules : new FormControl(data.affected_by_rules || []),
+      id: [data['id'] || null],
+      domain_id: [data['domain_id'] || null],
+      text: [data['text'] || '', Validators.required],
+      description: [data['description'] || ''],
+      hint: [data['hint'] || null],
+      type: [data['type'] || 'radio'],
+      is_preliminary: [data['is_preliminary'] ?? false],
+      is_scored: [data['is_scored'] ?? true],
+      allow_any_level: [data['allow_any_level'] ?? false],
+      max_score: [data['max_score'] ?? 0],
+      weight: [data['weight'] ?? 0],
+      meta_data: [data['meta_data'] || null],
+      logic_rules:
+        data['logic_rules'] instanceof FormControl
+          ? data['logic_rules']
+          : new FormControl(data['logic_rules'] || []),
+      affected_by_rules:
+        data['affected_by_rules'] instanceof FormControl
+          ? data['affected_by_rules']
+          : new FormControl(data['affected_by_rules'] || []),
     });
   }
 
   createDomainFormGroup(
-    data: any = {},
+    data: Record<string, unknown> = {},
     parentIsNa = false,
     parentAsksDept = false,
   ): FormGroup {
-    const titleValue = data.title || '';
-    const subdomainsData = data.sub_domains || data.children || [];
-    const isNa = parentIsNa || !!(data.allow_na ?? data.is_na ?? false);
-    const asksDept = parentAsksDept || !!data.asks_department;
+    const titleValue = (data['title'] as string) || '';
+    const subdomainsData =
+      (data['sub_domains'] as Record<string, unknown>[] | undefined) ||
+      (data['children'] as Record<string, unknown>[] | undefined) ||
+      [];
+    const isNa = parentIsNa || !!(data['allow_na'] ?? data['is_na'] ?? false);
+    const asksDept = parentAsksDept || !!data['asks_department'];
 
-    if (data.id) {
-      this.persistedNaState.set(data.id, !!(data.allow_na ?? data.is_na ?? false));
-      this.persistedAsksDeptState.set(data.id, !!data.asks_department);
+    if (data['id']) {
+      this.persistedNaState.set(
+        data['id'] as string | number,
+        !!(data['allow_na'] ?? data['is_na'] ?? false),
+      );
+      this.persistedAsksDeptState.set(data['id'] as string | number, !!data['asks_department']);
     }
 
+    const questionsData = (data['questions'] as Record<string, unknown>[] | undefined) || [];
+
     return this.fb.group({
-      id: [data.id || null],
+      id: [data['id'] || null],
       title: [titleValue, Validators.required],
-      weight: [data.weight || 1],
-      lastWeight: [data.lastWeight !== undefined ? data.lastWeight : (data.weight || 1)],
-      remaining_weight: [data.remaining_weight ?? null],
-      isExpanded: [data.isExpanded !== undefined ? data.isExpanded : true],
-      lastTitle: [data.lastTitle !== undefined ? data.lastTitle : titleValue],
+      weight: [data['weight'] || 1],
+      lastWeight: [data['lastWeight'] !== undefined ? data['lastWeight'] : data['weight'] || 1],
+      remaining_weight: [data['remaining_weight'] ?? null],
+      isExpanded: [data['isExpanded'] !== undefined ? data['isExpanded'] : true],
+      lastTitle: [data['lastTitle'] !== undefined ? data['lastTitle'] : titleValue],
       allow_na: [{ value: isNa, disabled: parentIsNa }],
       asks_department: [{ value: asksDept, disabled: parentAsksDept }],
-      questions: this.fb.array((data.questions || []).map((q: any) => this.createQuestionFormGroup(q))),
+      questions: this.fb.array(questionsData.map((q) => this.createQuestionFormGroup(q))),
       sub_domains: this.fb.array(
-        subdomainsData.map((sd: any) => this.createDomainFormGroup(sd, isNa, asksDept)),
+        subdomainsData.map((sd) => this.createDomainFormGroup(sd, isNa, asksDept)),
       ),
     });
   }
@@ -275,7 +293,7 @@ export class SurveyStructureStateService implements OnDestroy {
     this.surveyService.updateSurvey(this.surveyId()!, { domains: domainsPayload }).subscribe({
       next: (res) => {
         console.log('Sync response:', res);
-        const data = res?.data || res;
+        const data = (res?.['data'] as { domains?: Record<string, unknown>[] } | undefined) || res;
         if (data && data.domains) {
           this.updateNodeIds(this.domains, data.domains);
         }
@@ -292,7 +310,7 @@ export class SurveyStructureStateService implements OnDestroy {
     });
   }
 
-  private updateNodeIds(formArray: FormArray, dataArray: any[]) {
+  private updateNodeIds(formArray: FormArray, dataArray: Record<string, unknown>[]) {
     formArray.controls.forEach((control) => {
       const node = control as FormGroup;
       const currentId = node.get('id')?.value;
@@ -300,13 +318,13 @@ export class SurveyStructureStateService implements OnDestroy {
 
       // Try to find the matching data by ID first, then by title as fallback for new items
       const data = currentId
-        ? dataArray.find((d) => d.id === currentId)
-        : dataArray.find((d) => d.title === currentTitle);
+        ? dataArray.find((d) => d['id'] === currentId)
+        : dataArray.find((d) => d['title'] === currentTitle);
 
       if (!data) return;
 
       // Update ID if missing
-      const serverId = data.id;
+      const serverId = data['id'] as string | number | undefined;
       if (!currentId && serverId) {
         console.log(`Setting ID ${serverId} for node:`, currentTitle);
         node.get('id')?.setValue(serverId, { emitEvent: false });
@@ -315,24 +333,27 @@ export class SurveyStructureStateService implements OnDestroy {
       }
 
       // Update remaining_weight if it exists
-      if (data.remaining_weight !== undefined) {
+      if (data['remaining_weight'] !== undefined) {
         if (node.get('remaining_weight')) {
-          node.get('remaining_weight')?.setValue(data.remaining_weight, { emitEvent: false });
+          node.get('remaining_weight')?.setValue(data['remaining_weight'], { emitEvent: false });
         } else {
-          node.addControl('remaining_weight', this.fb.control(data.remaining_weight), { emitEvent: false });
+          node.addControl('remaining_weight', this.fb.control(data['remaining_weight']), { emitEvent: false });
         }
       }
 
       // Recurse for subdomains
       const subdomainsFormArray = this.getSubdomains(node);
-      const subdomainsDataArray = data.sub_domains || data.children || [];
+      const subdomainsDataArray =
+        (data['sub_domains'] as Record<string, unknown>[] | undefined) ||
+        (data['children'] as Record<string, unknown>[] | undefined) ||
+        [];
       if (subdomainsFormArray && subdomainsDataArray.length > 0) {
         this.updateNodeIds(subdomainsFormArray, subdomainsDataArray);
       }
 
       // Recurse for questions
       const questionsFormArray = this.getQuestions(node);
-      const questionsDataArray = data.questions || [];
+      const questionsDataArray = (data['questions'] as Record<string, unknown>[] | undefined) || [];
       if (questionsFormArray && questionsDataArray.length > 0) {
         questionsFormArray.controls.forEach((qControl) => {
           const qGroup = qControl as FormGroup;
@@ -340,33 +361,33 @@ export class SurveyStructureStateService implements OnDestroy {
           const qId = qGroup.get('id')?.value;
 
           const qData = qId
-            ? questionsDataArray.find((qd: any) => qd.id === qId)
-            : questionsDataArray.find((qd: any) => qd.text === qTitle);
+            ? questionsDataArray.find((qd) => qd['id'] === qId)
+            : questionsDataArray.find((qd) => qd['text'] === qTitle);
 
           if (qData) {
-            if (qData.id) {
+            if (qData['id']) {
               if (qGroup.get('id')) {
                 if (!qGroup.get('id')?.value) {
-                  qGroup.get('id')?.setValue(qData.id, { emitEvent: false });
+                  qGroup.get('id')?.setValue(qData['id'], { emitEvent: false });
                 }
               } else {
-                qGroup.addControl('id', this.fb.control(qData.id), { emitEvent: false });
+                qGroup.addControl('id', this.fb.control(qData['id']), { emitEvent: false });
               }
             }
 
-            if (qData.logic_rules !== undefined) {
+            if (qData['logic_rules'] !== undefined) {
               if (qGroup.get('logic_rules')) {
-                qGroup.get('logic_rules')?.setValue(qData.logic_rules, { emitEvent: false });
+                qGroup.get('logic_rules')?.setValue(qData['logic_rules'], { emitEvent: false });
               } else {
-                qGroup.addControl('logic_rules', new FormControl(qData.logic_rules), { emitEvent: false });
+                qGroup.addControl('logic_rules', new FormControl(qData['logic_rules']), { emitEvent: false });
               }
             }
 
-            if (qData.affected_by_rules !== undefined) {
+            if (qData['affected_by_rules'] !== undefined) {
               if (qGroup.get('affected_by_rules')) {
-                qGroup.get('affected_by_rules')?.setValue(qData.affected_by_rules, { emitEvent: false });
+                qGroup.get('affected_by_rules')?.setValue(qData['affected_by_rules'], { emitEvent: false });
               } else {
-                qGroup.addControl('affected_by_rules', new FormControl(qData.affected_by_rules), { emitEvent: false });
+                qGroup.addControl('affected_by_rules', new FormControl(qData['affected_by_rules']), { emitEvent: false });
               }
             }
           }
@@ -671,7 +692,7 @@ export class SurveyStructureStateService implements OnDestroy {
           summary: 'Success',
           detail: 'Domain duplicated successfully',
         });
-        this.surveyResource.reload();
+        this.surveyResource?.reload();
       },
       error: (err) => {
         this.messageService.add({
@@ -683,8 +704,8 @@ export class SurveyStructureStateService implements OnDestroy {
     });
   }
 
-  collectDomains(domainsArray: FormArray): any[] {
-    return domainsArray.controls.map((d: any, i: number) => {
+  collectDomains(domainsArray: FormArray): Record<string, unknown>[] {
+    return domainsArray.controls.map((d, i: number) => {
       const node = d as FormGroup;
       const subdomainsFormArray = this.getSubdomains(node);
       return {
@@ -694,9 +715,9 @@ export class SurveyStructureStateService implements OnDestroy {
         allow_na: node.get('allow_na')?.value || false,
         asks_department: node.get('asks_department')?.value || false,
         order: i + 1,
-        questions: this.getQuestions(node).controls.map((q: any, qi: number) => {
+        questions: this.getQuestions(node).controls.map((q, qi: number) => {
           const qGroup = q as FormGroup;
-          const qVal: any = {
+          const qVal: Record<string, unknown> = {
             id: qGroup.get('id')?.value || undefined,
             text: qGroup.get('text')?.value,
             description: qGroup.get('description')?.value || '',
@@ -709,9 +730,9 @@ export class SurveyStructureStateService implements OnDestroy {
 
           const logicRules = qGroup.get('logic_rules')?.value;
           if (logicRules && Array.isArray(logicRules) && logicRules.length > 0) {
-            qVal.logic_rules = logicRules;
+            qVal['logic_rules'] = logicRules;
           } else if (logicRules && !Array.isArray(logicRules)) {
-            qVal.logic_rules = [logicRules];
+            qVal['logic_rules'] = [logicRules];
           }
 
           return qVal;
@@ -831,11 +852,11 @@ export class SurveyStructureStateService implements OnDestroy {
   saveQuestionToActiveDomain() {
     const val = this.questionForm.value;
     const optionsMapped: string[] = [];
-    const weightsMapped: any = {};
+    const weightsMapped: Record<string, number> = {};
     let maxScore = 0;
     let allowNa = false;
 
-    val.options.forEach((opt: any) => {
+    (val.options as { text: string; isNa?: boolean; weight?: number | null }[]).forEach((opt) => {
       optionsMapped.push(opt.text);
       if (opt.isNa) {
         allowNa = true;
@@ -848,9 +869,15 @@ export class SurveyStructureStateService implements OnDestroy {
       }
     });
 
-    const meta_data: any = { options: optionsMapped };
-    meta_data.weights = weightsMapped;
-    meta_data.allow_na = allowNa;
+    const meta_data: {
+      options: string[];
+      weights: Record<string, number>;
+      allow_na: boolean;
+    } = {
+      options: optionsMapped,
+      weights: weightsMapped,
+      allow_na: allowNa,
+    };
 
     const questionData = {
       text: val.text,
@@ -902,7 +929,7 @@ export class SurveyStructureStateService implements OnDestroy {
     };
 
     if (subdomains.length > 0) {
-      treeNode.children = subdomains.controls.map((sd, i) => {
+      treeNode.children = subdomains.controls.map((sd) => {
         const sdGroup = sd as FormGroup;
         const sdTitle = sdGroup.get('title')?.value || 'Untitled';
         return this.mapFormGroupToTreeNode(sdGroup, [...breadcrumbs, sdTitle], level + 1);
@@ -915,7 +942,7 @@ export class SurveyStructureStateService implements OnDestroy {
   readonly allQuestionsFlat = computed(() => {
     this.formValue(); // Track form changes
     const result: {
-      question: any;
+      question: Record<string, unknown>;
       breadcrumbs: string[];
       domainNode: FormGroup;
       questionIndex: number;
@@ -928,7 +955,7 @@ export class SurveyStructureStateService implements OnDestroy {
     domainsArray: FormArray,
     parentBreadcrumbs: string[],
     result: {
-      question: any;
+      question: Record<string, unknown>;
       breadcrumbs: string[];
       domainNode: FormGroup;
       questionIndex: number;
@@ -956,9 +983,9 @@ export class SurveyStructureStateService implements OnDestroy {
     });
   }
 
-  getMaxQuestionScore(weights: any): number {
+  getMaxQuestionScore(weights: Record<string, number> | null | undefined): number {
     if (!weights) return 0;
-    const max: number = Math.max(...(Object.values(weights) as number[]));
+    const max: number = Math.max(...Object.values(weights));
     return max || 0;
   }
 }

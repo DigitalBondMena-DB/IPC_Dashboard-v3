@@ -2,22 +2,35 @@ import { inject, signal, computed, effect, Signal, WritableSignal } from '@angul
 import { IFormField } from '@shared/models/form-field.model';
 import { HttpResourceRef } from '@angular/common/http';
 import { AuthService } from '@/core/services/auth.service';
+import { QueryParamsType } from '@/core/services/http.service';
+import { DropdownCascadeService } from '@shared/services/dropdown-cascade.service';
+
+export interface ICascadeItem {
+  id: string | number;
+  name?: string;
+  is_active?: boolean;
+}
+
+export interface ICascadePage {
+  data: ICascadeItem[];
+  last_page: number;
+}
+
+export type CascadeResponse = Record<string, ICascadePage | undefined>;
 
 export interface IBaseDataService {
   get<T>(
     endpoint: string | (() => string | undefined) | undefined,
-    params?: Signal<any>
+    params?: Signal<QueryParamsType>
   ): HttpResourceRef<T | undefined>;
 }
-
-import { DropdownCascadeService } from '@shared/services/dropdown-cascade.service';
 
 export abstract class BaseIdComponent {
   protected readonly _AuthService = inject(AuthService);
   protected readonly _CascadeService = inject(DropdownCascadeService);
 
   // Common signals used across all form-based management components
-  readonly formValues = signal<Record<string, any>>({});
+  readonly formValues = signal<Record<string, unknown>>({});
   readonly isSubmitting = signal(false);
 
   // Relational data management (shared state)
@@ -27,8 +40,8 @@ export abstract class BaseIdComponent {
       {
         searchTerm: WritableSignal<string>;
         page: WritableSignal<number>;
-        accumulated: WritableSignal<any[]>;
-        resource: HttpResourceRef<any | undefined>;
+        accumulated: WritableSignal<ICascadeItem[]>;
+        resource: HttpResourceRef<CascadeResponse | undefined>;
         includeKey: string;
       }
     >
@@ -37,10 +50,18 @@ export abstract class BaseIdComponent {
   /**
    * Initializes dependencies based on dataPath and dependsOn in the form fields.
    * @param fields The original field configuration.
-   * @param service The service to fetch data from (must have a .get method).
    */
-  protected initDependencies(fields: IFormField[], service: IBaseDataService): void {
-    const state: any = {};
+  protected initDependencies(fields: IFormField[]): void {
+    const state: Record<
+      string,
+      {
+        searchTerm: WritableSignal<string>;
+        page: WritableSignal<number>;
+        accumulated: WritableSignal<ICascadeItem[]>;
+        resource: HttpResourceRef<CascadeResponse | undefined>;
+        includeKey: string;
+      }
+    > = {};
 
     const userRole = this._AuthService.role();
     fields
@@ -86,10 +107,10 @@ export abstract class BaseIdComponent {
         const params = computed(
           () => {
             const includeKey = field.include || (field.dataPath ? field.dataPath.split('/').pop() : '');
-            
-            const p: any = {
+
+            const p: Record<string, string | number | boolean | readonly (string | number | boolean)[]> = {
               per_page: 15,
-              include: includeKey
+              include: includeKey || ''
             };
 
             if (includeKey) {
@@ -121,7 +142,9 @@ export abstract class BaseIdComponent {
                       p[parentFieldDef.selectAllKey] = true;
                     }
                   } else {
-                    p[`${parentKey}[]`] = Array.isArray(val) ? val : [val];
+                    p[`${parentKey}[]`] = Array.isArray(val)
+                      ? (val as (string | number | boolean)[])
+                      : [val as string | number | boolean];
                   }
                 }
               }
@@ -132,13 +155,13 @@ export abstract class BaseIdComponent {
           { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
         );
 
-        const resource = this._CascadeService.get<any>(endpoint, params);
-        const accumulated = signal<any[]>([]);
+        const resource = this._CascadeService.get<CascadeResponse>(endpoint, params);
+        const accumulated = signal<ICascadeItem[]>([]);
 
         // Sync accumulated data for virtual scrolling
         effect(() => {
           if (resource.isLoading()) return;
-          const res = resource.value() as any;
+          const res = resource.value();
           const includeKey = field.include || (field.dataPath ? field.dataPath.split('/').pop() : '');
           const entityData = includeKey && res ? res[includeKey] : null;
 
@@ -167,17 +190,17 @@ export abstract class BaseIdComponent {
     const values = this.formValues();
 
     return rawFields.map((field) => {
-      const overrides: any = {};
+      const overrides: Partial<IFormField> = {};
 
       if (field.dataPath && s[field.key]) {
         const state = s[field.key];
-        const filteredOptions = state.accumulated().filter((e: any) => e.is_active !== false);
-        const options = filteredOptions.map((i: any) => ({
+        const filteredOptions = state.accumulated().filter((e) => e.is_active !== false);
+        const options: { label: string | null; value: unknown }[] = filteredOptions.map((i) => ({
           label: i.name || '',
           value: i.id,
         }));
 
-        const res = state.resource.value() as any;
+        const res = state.resource.value();
         const includeKey = field.include || (field.dataPath ? field.dataPath.split('/').pop() : '');
         const entityData = includeKey && res ? res[includeKey] : null;
 
@@ -213,13 +236,13 @@ export abstract class BaseIdComponent {
         if (!isParentHidden) {
           const parentValue = values[field.dependsOn];
           const hasParentValue = parentValue && (!Array.isArray(parentValue) || parentValue.length > 0);
-          
+
           // Disable if parent is not selected OR if loading finished and no items were found (while NOT searching)
-          const noDataFound = s[field.key] && 
-                             !s[field.key].resource.isLoading() && 
-                             s[field.key].accumulated().filter((e: any) => e.is_active !== false).length === 0 && 
-                             !s[field.key].searchTerm();
-          
+          const noDataFound = s[field.key] &&
+            !s[field.key].resource.isLoading() &&
+            s[field.key].accumulated().filter((e) => e.is_active !== false).length === 0 &&
+            !s[field.key].searchTerm();
+
           isDisabled = isDisabled || !hasParentValue || noDataFound;
         }
       }
@@ -233,8 +256,8 @@ export abstract class BaseIdComponent {
   }
 
   // Common UI event handlers
-  onValueChange(event: { key: string; value: any }, rawFields: IFormField[]) {
-    const clearDependents = (key: string, valuesObj: any) => {
+  onValueChange(event: { key: string; value: unknown }, rawFields: IFormField[]) {
+    const clearDependents = (key: string, valuesObj: Record<string, unknown>) => {
       rawFields.forEach((f) => {
         if (f.dependsOn === key) {
           valuesObj[f.key] = null;
@@ -279,11 +302,11 @@ export abstract class BaseIdComponent {
     }
   }
 
-  onDropdownScroll(event: { key: string; event: any }) {
+  onDropdownScroll(event: { key: string; event: { last: number } }) {
     const state = this.depsState()[event.key];
     if (!state || state.resource.isLoading()) return;
 
-    const res = state.resource.value() as any;
+    const res = state.resource.value();
     if (!res) return;
 
     const includeKey = state.includeKey;

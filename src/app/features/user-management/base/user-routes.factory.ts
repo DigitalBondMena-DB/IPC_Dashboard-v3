@@ -1,14 +1,13 @@
-import { Injectable } from '@angular/core';
 import { Type } from '@angular/core';
-import { Routes, Route } from '@angular/router';
+import { CanMatchFn, Data, Route } from '@angular/router';
 import { BaseUser } from './base-user';
 
 export function createUserRoutes(
   path: string,
   userClass: Type<BaseUser>,
-  extraData: any = {},
-  canMatch: any[] = [],
-): any {
+  extraData: Data = {},
+  canMatch: CanMatchFn[] = [],
+): Route {
   return {
     path,
     providers: [{ provide: BaseUser, useClass: userClass }],

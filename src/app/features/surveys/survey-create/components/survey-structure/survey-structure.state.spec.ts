@@ -3,7 +3,8 @@ import { provideZonelessChangeDetection, signal, WritableSignal } from '@angular
 import { ActivatedRoute } from '@angular/router';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { SurveyService } from '@features/surveys/services/survey.service';
+import { HttpResourceRef } from '@angular/common/http';
+import { SurveyResponse, SurveyService } from '@features/surveys/services/survey.service';
 import { SurveyStructureStateService } from './survey-structure.state';
 import { of, throwError } from 'rxjs';
 
@@ -11,13 +12,16 @@ describe('SurveyStructureStateService', () => {
   let service: SurveyStructureStateService;
   let mockSurveyService: jasmine.SpyObj<SurveyService>;
   let mockMessageService: jasmine.SpyObj<MessageService>;
-  let surveyDataSignal: WritableSignal<any>;
-  let mockSurveyResource: any;
+  let surveyDataSignal: WritableSignal<SurveyResponse | undefined>;
+  let mockSurveyResource: {
+    value: WritableSignal<SurveyResponse | undefined>;
+    reload: jasmine.Spy;
+  };
 
   beforeEach(() => {
     jasmine.clock().install();
 
-    surveyDataSignal = signal<any>(null);
+    surveyDataSignal = signal<SurveyResponse | undefined>(undefined);
     mockSurveyResource = {
       value: surveyDataSignal,
       reload: jasmine.createSpy('reload'),
@@ -30,7 +34,9 @@ describe('SurveyStructureStateService', () => {
       'toggleAsksDepartment',
       'duplicateDomain',
     ]);
-    mockSurveyService.getSurveyById.and.returnValue(mockSurveyResource);
+    mockSurveyService.getSurveyById.and.returnValue(
+      mockSurveyResource as unknown as HttpResourceRef<SurveyResponse | undefined>,
+    );
     mockSurveyService.updateSurvey.and.returnValue(of({ data: { domains: [] } }));
     mockSurveyService.toggleDomainNa.and.returnValue(of({ message: 'Success' }));
     mockSurveyService.duplicateDomain.and.returnValue(of({ message: 'Duplicated' }));

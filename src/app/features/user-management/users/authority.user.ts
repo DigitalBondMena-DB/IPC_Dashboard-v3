@@ -23,7 +23,7 @@ export class AuthorityUser extends BaseUser {
   ];
   override readonly entityEndpoint = API_CONFIG.ENDPOINTS.ENTITIES.BASE;
   override readonly entityType = API_CONFIG.ENDPOINTS.ENTITIES.TYPE.AUTHORITY;
-  override getRoleFields(isEdit?: boolean): IFormField[] {
+  override getRoleFields(): IFormField[] {
     return [
       {
         key: 'authority_ids',

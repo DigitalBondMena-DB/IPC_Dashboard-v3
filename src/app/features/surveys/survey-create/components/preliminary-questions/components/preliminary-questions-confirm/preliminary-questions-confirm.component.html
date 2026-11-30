@@ -15,7 +15,7 @@
             <h4 class="font-medium text-black-400">{{ q.text }}</h4>
             <p class="text-sm text-gray-500">
               {{ q.type }} • {{ q.description?.substring(0, 50)
-              }}{{ q.description?.length > 50 ? '...' : '' }}
+              }}{{ (q.description?.length || 0) > 50 ? '...' : '' }}
             </p>
           </div>
         </div>
@@ -39,10 +39,4 @@
     }
     @if (questions().length === 0) {
       <div
-        class="text-center py-12 text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200"
-      >
-        No active questions added.
-      </div>
-    }
-  </div>
-</div>
+ 

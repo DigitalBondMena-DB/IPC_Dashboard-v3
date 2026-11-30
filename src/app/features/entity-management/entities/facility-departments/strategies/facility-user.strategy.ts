@@ -1,8 +1,8 @@
-import { FormGroup } from '@angular/forms';
+import { FormGroup, Validators } from '@angular/forms';
 import { IFormField } from '@shared/models/form-field.model';
 import { FacilityDepartmentFormStrategy } from './facility-department.strategy';
-import { Validators } from '@angular/forms';
 import { API_CONFIG } from '@/core/config/api.config';
+import { HttpService } from '@/core/services/http.service';
 
 export class FacilityUserFormStrategy implements FacilityDepartmentFormStrategy {
   getFields(): IFormField[] {
@@ -20,7 +20,7 @@ export class FacilityUserFormStrategy implements FacilityDepartmentFormStrategy 
       {
         key: 'name',
         label: 'Department Name',
-        type: 'text', 
+        type: 'text',
         placeholder: 'Search or type name',
         validators: [Validators.required],
         disabled: true, // Disabled until main_department_id is selected
@@ -32,11 +32,11 @@ export class FacilityUserFormStrategy implements FacilityDepartmentFormStrategy 
 
   handleValueChange(
     key: string,
-    value: any,
+    value: unknown,
     form: FormGroup,
     updateFieldsCallback: (fields: IFormField[]) => void,
     currentFields: IFormField[],
-    httpService: any
+    httpService: HttpService
   ): void {
     const updatedFields = [...currentFields];
 
@@ -45,7 +45,7 @@ export class FacilityUserFormStrategy implements FacilityDepartmentFormStrategy 
       if (nameField) {
         nameField.disabled = !value;
       }
-      
+
       if (!value) {
         form.get('name')?.setValue(null);
         if (nameField) nameField.options = [];
@@ -54,10 +54,13 @@ export class FacilityUserFormStrategy implements FacilityDepartmentFormStrategy 
       const mainDepartmentId = form.get('main_department_id')?.value;
       if (mainDepartmentId) {
         // Fetch autocomplete suggestions for the datalist
-        httpService.http.get(API_CONFIG.BASE_URL + `facility-departments/search?q=${value}&main_department_id=${mainDepartmentId}`)
-          .subscribe((res: any) => {
+        httpService.http
+          .get<{ name: string }[] | { data?: { name: string }[] }>(
+            API_CONFIG.BASE_URL + `facility-departments/search?q=${value}&main_department_id=${mainDepartmentId}`,
+          )
+          .subscribe((res) => {
             const suggestions = Array.isArray(res) ? res : res.data || [];
-            const options = suggestions.map((item: any) => ({
+            const options = suggestions.map((item) => ({
               label: item.name,
               value: item.name,
             }));
@@ -71,18 +74,15 @@ export class FacilityUserFormStrategy implements FacilityDepartmentFormStrategy 
     updateFieldsCallback(updatedFields);
   }
 
-  handleSearch(
-    key: string,
-    searchTerm: string,
-    form: FormGroup,
-    updateFieldsCallback: (fields: IFormField[]) => void,
-    currentFields: IFormField[],
-    httpService: any
-  ): void {
+  handleSearch(): void {
     // Left intentionally empty as name now uses onValueChange for the datalist
   }
 
-  private updateFieldOptions(fields: IFormField[], key: string, options: any[]): void {
+  private updateFieldOptions(
+    fields: IFormField[],
+    key: string,
+    options: { label: string | null; value: unknown }[],
+  ): void {
     const field = fields.find((f) => f.key === key);
     if (field) {
       field.options = options;

@@ -9,7 +9,7 @@ export interface PreliminaryQuestion {
   type: string;
   hint?: string | null;
   description?: string | null;
-  meta_data?: any;
+  meta_data?: { options?: { label: string }[]; [key: string]: unknown };
 }
 
 @Injectable()
@@ -45,9 +45,9 @@ export class PreliminaryQuestionsStateService {
       const data = this.surveyResource.value();
       if (data && data.preliminary_questions) {
         // Map data to include local IDs if missing, so we can track them
-        const mappedQuestions = data.preliminary_questions.map((q: any) => ({
-          ...q,
-          id: q.id || crypto.randomUUID(),
+        const mappedQuestions = data.preliminary_questions.map((q) => ({
+          ...(q as unknown as PreliminaryQuestion),
+          id: (q['id'] as string | undefined) || crypto.randomUUID(),
         }));
         this.questionsList.set(mappedQuestions);
       }
@@ -61,7 +61,8 @@ export class PreliminaryQuestionsStateService {
     // but usually it's fine. We will omit it just in case:
     const payload = {
       preliminary_questions: this.questionsList().map((q) => {
-        const { id, ...rest } = q;
+        const rest: Partial<PreliminaryQuestion> = { ...q };
+        delete rest.id;
         return rest;
       }),
     };
@@ -124,7 +125,8 @@ export class PreliminaryQuestionsStateService {
     // We construct the payload, omitting local 'id'
     const payload = {
       preliminary_questions: this.questionsList().map((q) => {
-        const { id, ...rest } = q;
+        const rest: Partial<PreliminaryQuestion> = { ...q };
+        delete rest.id;
         return rest;
       }),
     };

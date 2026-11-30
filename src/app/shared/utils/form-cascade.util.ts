@@ -14,15 +14,15 @@ export class FormCascadeUtil {
    * Transforms an API response object into a structure suitable for the reactive form.
    * Handles relational arrays mapping to ID arrays and Select All flags mapping to ['SELECT_ALL'].
    */
-  static transformResponse(data: any, fields: IFormField[]): any {
+  static transformResponse(data: Record<string, unknown> | null | undefined, fields: IFormField[]): Record<string, unknown> {
     if (!data) return {};
-    const transformed = { ...data };
+    const transformed: Record<string, unknown> = { ...data };
 
     // 1. Dynamic relational mapping based on KEY_MAPPINGS
     Object.entries(this.KEY_MAPPINGS).forEach(([apiPath, formKey]) => {
       const apiData = data[apiPath];
       if (apiData && Array.isArray(apiData)) {
-        const ids = apiData.map((item: any) => item.id);
+        const ids = apiData.map((item: { id: unknown }) => item.id);
         const field = fields.find((f) => f.key === formKey);
 
         if (field?.type === 'select') {
@@ -63,8 +63,8 @@ export class FormCascadeUtil {
    * Prepares a form data object for submission to the API.
    * Handles SELECT_ALL mapping to all_ flags and formats arrays/singles based on field config.
    */
-  static preparePayload(formData: any, fields: IFormField[]): any {
-    const payload = { ...formData };
+  static preparePayload(formData: Record<string, unknown>, fields: IFormField[]): Record<string, unknown> {
+    const payload: Record<string, unknown> = { ...formData };
 
     fields.forEach((field) => {
       if ((field.type === 'select' || field.type === 'multiselect') && payload[field.key] !== undefined) {

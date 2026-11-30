@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule, FormGroup } from '@angular/forms';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { BInputComponent } from '@shared/components/b-input/b-input.component';
 import { LucideAngularModule, Trash2 } from 'lucide-angular';
@@ -62,7 +62,9 @@ export class GradedQuestionFormComponent {
     this.state.removeOption(index);
   }
 
-  onGradedTreeNodeSelect(event: any) {
+  onGradedTreeNodeSelect(event: {
+    node?: { data?: { formGroup: FormGroup; breadcrumbs: string[] } };
+  }) {
     const data = event.node?.data;
     if (!data) return;
     this.state.activeNodeContext.set({

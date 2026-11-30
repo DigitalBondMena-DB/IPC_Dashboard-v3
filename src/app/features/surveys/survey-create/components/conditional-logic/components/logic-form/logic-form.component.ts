@@ -1,13 +1,17 @@
 import { Component, inject, computed, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { ReactiveFormsModule, FormGroup, FormsModule, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormGroup, FormsModule } from '@angular/forms';
 import { LucideAngularModule, Edit2, Trash2, Check, Plus } from 'lucide-angular';
 import { Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { RadioButtonModule } from 'primeng/radiobutton';
-import { ConditionalLogicStateService } from '../../conditional-logic.state';
+import {
+  ConditionalLogicStateService,
+  LogicDomain,
+  LogicRuleData,
+} from '../../conditional-logic.state';
 import { BSelectComponent } from '@shared/components/b-select/b-select.component';
 import { BCheckboxComponent } from '@shared/components/b-checkbox/b-checkbox.component';
 import { MessageService } from 'primeng/api';
@@ -122,12 +126,12 @@ export class LogicFormComponent implements OnInit {
     this.state.surveyPage.set(1);
   }
 
-  onSurveyScroll(event: any) {
+  onSurveyScroll() {
     if (this.surveysResource.isLoading()) return;
     this.state.surveyPage.update((p) => p + 1);
   }
 
-  onNodeSelect(event: any) {
+  onNodeSelect(event: { node: { data?: LogicDomain } }) {
     const nodeData = event.node.data;
     if (!nodeData || !nodeData.questions) {
       this.currentSubdomainQuestions.set([]);
@@ -137,13 +141,13 @@ export class LogicFormComponent implements OnInit {
 
     this.currentSubdomainQuestions.set(nodeData.questions);
 
-    const ruleMap = new Map<number, { triggerId: number; rule: any }>();
-    nodeData.questions.forEach((q: any) => {
+    const ruleMap = new Map<number, { triggerId: number; rule: LogicRuleData }>();
+    nodeData.questions.forEach((q) => {
       if (q.logic_rules) {
-        q.logic_rules.forEach((rule: any) => ruleMap.set(rule.id, { triggerId: q.id, rule }));
+        q.logic_rules.forEach((rule) => ruleMap.set(rule.id, { triggerId: q.id, rule }));
       }
       if (q.affected_by_rules) {
-        q.affected_by_rules.forEach((rule: any) => {
+        q.affected_by_rules.forEach((rule) => {
           const triggerId = rule.question_id || rule.trigger_question?.id;
           if (triggerId) ruleMap.set(rule.id, { triggerId, rule });
         });
@@ -196,7 +200,7 @@ export class LogicFormComponent implements OnInit {
     this.rulesForms.set([...rules]); // UI Update for Zoneless
   }
 
-  saveRule(index: number): Observable<any> {
+  saveRule(index: number): Observable<unknown> {
     const rules = this.rulesForms();
     const form = rules[index];
 

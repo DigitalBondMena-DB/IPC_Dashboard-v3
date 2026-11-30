@@ -1,4 +1,5 @@
 import { IFormField } from '@shared/models/form-field.model';
+import { ITableColumn } from '@shared/models/table.model';
 import { Validators } from '@angular/forms';
 import { API_CONFIG } from '@/core/config/api.config';
 import { FormCascadeUtil } from '@shared/utils/form-cascade.util';
@@ -8,7 +9,7 @@ export abstract class BaseUser {
   abstract readonly endpoint: string;
   abstract readonly userType: string;
   abstract readonly entityLabel: string;
-  abstract readonly columns: any[];
+  abstract readonly columns: ITableColumn[];
   abstract readonly entityEndpoint: string;
   abstract readonly navPath: string;
   readonly entityType?: string;
@@ -79,46 +80,47 @@ export abstract class BaseUser {
   }
 
   // Hook for reshaping data when loading for edit
-  transformResponse(data: any): any {
+  transformResponse(data: Record<string, unknown> | null | undefined): Record<string, unknown> {
     if (!data) return {};
     const type = this.userType;
     const fields = this.getFormFields(true);
     const transformed = FormCascadeUtil.transformResponse(data, fields);
+    const entity = data['entity'] as { parent_id?: unknown; parent?: { parent_id?: unknown } } | undefined;
 
     // Apply specific conversions based on what type this user instance represents natively
     if (type === API_CONFIG.ENDPOINTS.USERS.TYPE.HOSPITAL) {
-      transformed.health_directorate_id = data.entity?.parent?.parent_id;
-      transformed.health_division_id = data.entity?.parent_id;
-      transformed.hospital_id = data.entity_id;
+      transformed['health_directorate_id'] = entity?.parent?.parent_id;
+      transformed['health_division_id'] = entity?.parent_id;
+      transformed['hospital_id'] = data['entity_id'];
     } else if (type === API_CONFIG.ENDPOINTS.USERS.TYPE.FACILITIES) {
-      transformed.hospital_id = data.entity_id;
-      transformed.authority_id = data.entity?.parent_id;
+      transformed['hospital_id'] = data['entity_id'];
+      transformed['authority_id'] = entity?.parent_id;
     } else if (type === API_CONFIG.ENDPOINTS.USERS.TYPE.SECTORS) {
-      transformed.health_division_id = data.entity_id;
-      transformed.health_directorate_id = data.entity?.parent_id;
+      transformed['health_division_id'] = data['entity_id'];
+      transformed['health_directorate_id'] = entity?.parent_id;
     } else if (type === API_CONFIG.ENDPOINTS.USERS.TYPE.GOVERNORATES) {
-      transformed.health_directorate_id = data.entity_id;
+      transformed['health_directorate_id'] = data['entity_id'];
     } else if (type === API_CONFIG.ENDPOINTS.USERS.TYPE.AUTHORITY) {
-      transformed.authority_id = data.entity_id;
+      transformed['authority_id'] = data['entity_id'];
     }
 
     return transformed;
   }
 
   // Hook for reshaping payload before saving
-  preparePayload(formData: any): any {
+  preparePayload(formData: Record<string, unknown>): Record<string, unknown> {
     const fields = this.getFormFields(true);
     const payload = FormCascadeUtil.preparePayload(formData, fields);
 
     // Common standard entity extraction for single assignment hierarchy
-    if (formData.hospital_id) {
-      payload.entity_id = formData.hospital_id;
-    } else if (formData.health_division_id) {
-      payload.entity_id = formData.health_division_id;
-    } else if (formData.health_directorate_id) {
-      payload.entity_id = formData.health_directorate_id;
-    } else if (formData.authority_id) {
-      payload.entity_id = formData.authority_id;
+    if (formData['hospital_id']) {
+      payload['entity_id'] = formData['hospital_id'];
+    } else if (formData['health_division_id']) {
+      payload['entity_id'] = formData['health_division_id'];
+    } else if (formData['health_directorate_id']) {
+      payload['entity_id'] = formData['health_directorate_id'];
+    } else if (formData['authority_id']) {
+      payload['entity_id'] = formData['authority_id'];
     }
 
     // Clean up temporary internal form UI state references

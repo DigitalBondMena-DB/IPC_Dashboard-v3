@@ -13,7 +13,7 @@ import { LucideAngularModule, Search, Plus, CalendarDays } from 'lucide-angular'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { FormsModule } from '@angular/forms';
-import { NgxDaterangepickerMd, LocaleService, LOCALE_CONFIG } from 'ngx-daterangepicker-material';
+import { NgxDaterangepickerMd, LocaleService, LOCALE_CONFIG, DaterangepickerComponent } from 'ngx-daterangepicker-material';
 import moment from 'moment';
 import { TopBarBreadcrumbComponent } from '@/core/layout/main-layout/components/top-bar/top-bar.component';
 import { BNotificationComponent } from '../b-notification/b-notification.component';
@@ -49,7 +49,7 @@ export class BPageHeaderComponent {
   showCreateButton = input<boolean>(true);
   showSearch = input<boolean>(false);
   createButtonLabel = input<string>('Create');
-  createButtonIcon = input<any>(Plus);
+  createButtonIcon = input<typeof Plus>(Plus);
   createButtonRoles = input<Role[]>([]);
   private readonly _SideBarService = inject(SideBarService);
   private readonly _AuthService = inject(AuthService);
@@ -90,16 +90,21 @@ export class BPageHeaderComponent {
 
   // Internal search state
   searchText = signal<string>('');
-  selectedRange = signal<any>(null);
+  selectedRange = signal<{
+    startDate?: { format: (fmt?: string) => string };
+    endDate?: { format: (fmt?: string) => string };
+    chosenLabel?: string;
+    label?: string;
+  } | null>(null);
   isDateDropdownOpen = signal<boolean>(false);
-  ranges: any = {
+  ranges: DaterangepickerComponent['ranges'] = {
     Today: [moment(), moment()],
     Yesterday: [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
     'Last 7 Days': [moment().subtract(6, 'days'), moment()],
     'Last 30 Days': [moment().subtract(29, 'days'), moment()],
     'Last 6 Months': [moment().subtract(6, 'month'), moment()],
     Lifetime: [moment('2020-01-01'), moment()],
-  };
+  } as unknown as DaterangepickerComponent['ranges'];
 
   rangeToNameMap: Record<string, string> = {
     Today: 'today',
@@ -137,7 +142,12 @@ export class BPageHeaderComponent {
     this.createClick.emit();
   }
 
-  onDatesUpdated(event: any) {
+  onDatesUpdated(event: {
+    startDate?: { format: (fmt?: string) => string };
+    endDate?: { format: (fmt?: string) => string };
+    chosenLabel?: string;
+    label?: string;
+  }) {
     this.selectedRange.set(event);
   }
   toggleDateDropdown() {
@@ -149,7 +159,7 @@ export class BPageHeaderComponent {
       this.dateChange.emit({
         from: range.startDate.format('YYYY-MM-DD'),
         to: range.endDate.format('YYYY-MM-DD'),
-        range: this.rangeToNameMap[range.label] || '',
+        range: (range.label && this.rangeToNameMap[range.label]) || '',
       });
     }
     this.isDateDropdownOpen.update((value) => !value);

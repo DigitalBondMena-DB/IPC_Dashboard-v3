@@ -15,7 +15,7 @@ export interface EntityResponse {
   parent?: Parent;
   categories?: Division[];
   is_active?: boolean;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface EntityRequest {
@@ -24,5 +24,5 @@ export interface EntityRequest {
   parent_id?: number;
   category_ids?: (number | string)[];
   is_active?: boolean;
-  [key: string]: any;
+  [key: string]: unknown;
 }

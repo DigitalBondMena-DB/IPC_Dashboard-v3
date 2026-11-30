@@ -1,5 +1,5 @@
 <div class="relative inline-block w-full">
-  <div (click)="toggleDateDropdown()" class="cursor-pointer relative w-full">
+  <div (click)="toggleDateDropdown()" (keydown.enter)="toggleDateDropdown()" tabindex="0" role="button" class="cursor-pointer relative w-full">
     <input
       readonly
       [placeholder]="placeholder()"

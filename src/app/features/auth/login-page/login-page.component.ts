@@ -45,7 +45,7 @@ export class LoginPageComponent {
         .login(this.loginForm.value as ILoginData)
         .pipe(finalize(() => this.isLoading.set(false)))
         .subscribe({
-          next: (response) => {
+          next: () => {
             this._Router.navigate(['/']);
           },
           error: (error) => {

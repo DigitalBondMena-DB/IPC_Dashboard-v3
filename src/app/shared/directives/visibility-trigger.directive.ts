@@ -1,4 +1,4 @@
-import { Directive, ElementRef, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { Directive, ElementRef, EventEmitter, inject, OnDestroy, OnInit, Output } from '@angular/core';
 
 @Directive({
   selector: '[appVisibilityTrigger]',
@@ -7,10 +7,9 @@ import { Directive, ElementRef, EventEmitter, OnDestroy, OnInit, Output } from '
 export class VisibilityTriggerDirective implements OnInit, OnDestroy {
   @Output() visible = new EventEmitter<void>();
   
+  private element = inject(ElementRef);
   private observer: IntersectionObserver | null = null;
   private isVisible = false;
-
-  constructor(private element: ElementRef) {}
 
   ngOnInit(): void {
     this.observer = new IntersectionObserver(

@@ -281,7 +281,7 @@ export class StructureTreeComponent {
     }
     return badge;
   }
-  onDuplicate(node: FormGroup, level: number, index: number) {
+  onDuplicate(node: FormGroup) {
     const id = node.get('id')?.value;
     this.state.duplicateDomain(id);
   }

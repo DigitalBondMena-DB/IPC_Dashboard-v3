@@ -80,7 +80,7 @@ export class UserListComponent {
 
   resource = this._Service.getUsers(this.config.endpoint, this.config.userType, this.params);
 
-  localData = signal<any[]>([]);
+  localData = signal<Record<string, unknown>[]>([]);
 
   constructor() {
     effect(() => {
@@ -121,17 +121,18 @@ export class UserListComponent {
     this.resource.reload();
   }
 
-  onToggle(event: { item: any }): void {
-    const originalStatus = event.item.is_active;
+  onToggle(event: { item: Record<string, unknown> }): void {
+    const originalStatus = event.item['is_active'];
+    const itemId = String(event.item['id']);
 
     // Optimistic update
     this.localData.update((data) =>
       data.map((item) =>
-        item.id === event.item.id ? { ...item, is_active: !originalStatus } : item,
+        item['id'] === event.item['id'] ? { ...item, is_active: !originalStatus } : item,
       ),
     );
 
-    this._Service.toggleUser(this.config.endpoint, event.item.id).subscribe({
+    this._Service.toggleUser(this.config.endpoint, itemId).subscribe({
       next: (res) => {
         this._MessageService.add({
           summary: 'Success',
@@ -142,7 +143,7 @@ export class UserListComponent {
         // Revert on error
         this.localData.update((data) =>
           data.map((item) =>
-            item.id === event.item.id ? { ...item, is_active: originalStatus } : item,
+            item['id'] === event.item['id'] ? { ...item, is_active: originalStatus } : item,
           ),
         );
         this._MessageService.add({
@@ -154,8 +155,8 @@ export class UserListComponent {
     });
   }
 
-  onEdit(item: any): void {
-    this.router.navigate([this.config.navPath, 'edit', item.id]);
+  onEdit(item: Record<string, unknown>): void {
+    this.router.navigate([this.config.navPath, 'edit', item['id']]);
   }
 
   onCreate(): void {

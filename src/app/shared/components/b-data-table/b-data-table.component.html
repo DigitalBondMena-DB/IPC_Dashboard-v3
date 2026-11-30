@@ -60,7 +60,7 @@
           <td>
             @switch (col.type) {
             @case ('date') {
-            <span [pTooltip]="row[col.field] ?? 'N/A'" tooltipPosition="top">
+            <span [pTooltip]="getCellValue(row, col)" tooltipPosition="top">
               {{ getCellValue(row, col) | date: 'MMM dd, yyyy' }}
             </span>
             }

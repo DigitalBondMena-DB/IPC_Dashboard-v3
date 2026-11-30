@@ -14,8 +14,8 @@
               [virtualScroll]="field.virtualScroll || false"
               [loading]="field.loading || false"
               [formControlName]="field.key"
-              (onSearch)="onSearch.emit({ key: field.key, text: $event })"
-              (onScrollPagination)="onScrollPagination.emit({ key: field.key, event: $event })"
+              (searched)="searched.emit({ key: field.key, text: $event })"
+              (scrollPagination)="scrollPagination.emit({ key: field.key, event: $event })"
               [hasError]="!!getErrorMessage(field)"
               [errorMessage]="getErrorMessage(field)"
             />
@@ -31,8 +31,8 @@
               [virtualScroll]="field.virtualScroll || false"
               [loading]="field.loading || false"
               [formControlName]="field.key"
-              (onSearch)="onSearch.emit({ key: field.key, text: $event })"
-              (onScrollPagination)="onScrollPagination.emit({ key: field.key, event: $event })"
+              (searched)="searched.emit({ key: field.key, text: $event })"
+              (scrollPagination)="scrollPagination.emit({ key: field.key, event: $event })"
               [hasError]="!!getErrorMessage(field)"
               [errorMessage]="getErrorMessage(field)"
             />
@@ -69,7 +69,7 @@
     <div
       class="form-actions"
       [class]="
-        filteredFields().length % 2 == 0 ? 'col-span-full justify-center mt-10' : 'col-span-1 justify-end'
+        filteredFields().length % 2 === 0 ? 'col-span-full justify-center mt-10' : 'col-span-1 justify-end'
       "
     >
       <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="loading()">

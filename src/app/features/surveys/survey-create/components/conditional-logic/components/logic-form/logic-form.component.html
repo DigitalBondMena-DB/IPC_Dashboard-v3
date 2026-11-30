@@ -4,9 +4,9 @@
     <!-- Survey Selection (Standalone only) -->
     @if (standaloneMode()) {
       <div class="flex-1 rounded-xl border bg-[#F9FAFB] border-[#E5E7EB] p-6 custom-shadow">
-        <label class="block font-semibold text-black-400 mb-1.5 text-sm uppercase tracking-wider">
+        <span class="block font-semibold text-black-400 mb-1.5 text-sm uppercase tracking-wider">
           Survey Name <span class="text-red-500">*</span>
-        </label>
+        </span>
         <app-b-select
           [options]="surveyOptions()"
           [ngModel]="selectedSurveyId()"
@@ -14,8 +14,8 @@
           [filter]="true"
           [virtualScroll]="true"
           [loading]="surveysResource.isLoading()"
-          (onSearch)="onSurveySearch($event)"
-          (onScrollPagination)="onSurveyScroll($event)"
+          (searched)="onSurveySearch($event)"
+          (scrollPagination)="onSurveyScroll()"
           placeholder="Select survey name.."
         ></app-b-select>
       </div>
@@ -121,7 +121,7 @@
                 Then
               </div>
               <div class="flex-1">
-                <label class="block text-sm font-medium text-gray-703 mb-3">Action</label>
+                <span class="block text-sm font-medium text-gray-703 mb-3">Action</span>
                 <div class="flex flex-wrap items-center gap-6 relative">
                   @for (opt of actionOptions; track opt.value) {
                     <div class="flex items-center gap-2">
@@ -187,8 +187,8 @@
                     ) {
                       <div class="mt-4">
                         <div class="relative pb-4">
-                          <label class="block text-sm font-medium text-gray-703 mb-2"
-                            >Question's Answers</label
+                          <span class="block text-sm font-medium text-gray-703 mb-2"
+                            >Question's Answers</span
                           >
                           <div class="grid grid-cols-1 gap-2">
                             @for (ans of vm.targetAnswerOptions; track ans.value) {

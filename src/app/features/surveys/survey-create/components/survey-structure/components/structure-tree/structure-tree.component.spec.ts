@@ -8,9 +8,9 @@ import { SurveyStructureStateService } from '../../survey-structure.state';
 describe('StructureTreeComponent', () => {
   let component: StructureTreeComponent;
   let fixture: ComponentFixture<StructureTreeComponent>;
-  let mockState: any;
+  let mockState: Record<string, unknown>;
   let mockRouter: jasmine.SpyObj<Router>;
-  let mockRoute: any;
+  let mockRoute: Record<string, unknown>;
   let fb: FormBuilder;
 
   beforeEach(async () => {
@@ -136,7 +136,7 @@ describe('StructureTreeComponent', () => {
 
     it('should delegate onDuplicate to state', () => {
       const node = fb.group({ id: [77] });
-      component.onDuplicate(node, 0, 0);
+      component.onDuplicate(node);
       expect(mockState.duplicateDomain).toHaveBeenCalledWith(77);
     });
   });

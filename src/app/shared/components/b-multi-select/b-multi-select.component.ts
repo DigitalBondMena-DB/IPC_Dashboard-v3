@@ -49,7 +49,7 @@ export class BMultiSelectComponent implements ControlValueAccessor, OnDestroy {
   label = input<string>('');
   subLable = input<string>('');
   placeholder = input<string>('');
-  options = input<any[]>([]);
+  options = input<{ label: string | null; value: unknown; disabled?: boolean }[]>([]);
   filter = input<boolean>(false);
   loading = input<boolean>(false);
   hasError = input<boolean>(false);
@@ -58,10 +58,10 @@ export class BMultiSelectComponent implements ControlValueAccessor, OnDestroy {
   disabledTooltip = input<string>('');
 
   // Outputs
-  onSearch = output<string>();
-  onScrollPagination = output<any>();
+  searched = output<string>();
+  scrollPagination = output<{ last: number }>();
 
-  value = signal<any[]>([]);
+  value = signal<unknown[]>([]);
   disabled = signal<boolean>(false);
 
   processedOptions = computed(() => {
@@ -76,12 +76,12 @@ export class BMultiSelectComponent implements ControlValueAccessor, OnDestroy {
   private searchSubject = new Subject<string>();
   private searchSubscription = this.searchSubject
     .pipe(debounceTime(300), distinctUntilChanged())
-    .subscribe((text) => this.onSearch.emit(text));
+    .subscribe((text) => this.searched.emit(text));
 
-  onChange: any = () => {};
-  onTouched: any = () => {};
+  onChange: (value: unknown[]) => void = () => undefined;
+  onTouched: () => void = () => undefined;
 
-  onModelChange(val: any[]) {
+  onModelChange(val: unknown[]) {
     let newVal = val || [];
     const oldVal = this.value() || [];
 
@@ -100,7 +100,7 @@ export class BMultiSelectComponent implements ControlValueAccessor, OnDestroy {
     this.onChange(newVal);
   }
 
-  onFilterChange(event: any) {
+  onFilterChange(event: { filter: string }) {
     this.searchSubject.next(event.filter);
   }
 
@@ -108,19 +108,19 @@ export class BMultiSelectComponent implements ControlValueAccessor, OnDestroy {
     if (!this.loading()) {
       const opts = this.options();
       // Emulate the PrimeNG LazyLoadEvent "last" property to satisfy base-id-component requirements
-      this.onScrollPagination.emit({ last: opts ? opts.length : 999999 });
+      this.scrollPagination.emit({ last: opts ? opts.length : 999999 });
     }
   }
 
-  writeValue(value: any): void {
+  writeValue(value: unknown[]): void {
     this.value.set(value || []);
   }
 
-  registerOnChange(fn: any): void {
+  registerOnChange(fn: (value: unknown[]) => void): void {
     this.onChange = fn;
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 

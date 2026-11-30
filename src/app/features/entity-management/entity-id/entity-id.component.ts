@@ -55,7 +55,7 @@ export class EntityIdComponent extends BaseIdComponent {
 
   constructor() {
     super();
-    this.initDependencies(this.config.getFormFields(this.isEdit()), this._Service);
+    this.initDependencies(this.config.getFormFields(this.isEdit()));
 
     // Sync initial entity data to formValues signal
     effect(() => {
@@ -70,11 +70,11 @@ export class EntityIdComponent extends BaseIdComponent {
     this.getAugmentedFields(this.config.getFormFields(this.isEdit()), this.isEdit()),
   );
 
-  override onValueChange(event: { key: string; value: any }) {
+  override onValueChange(event: { key: string; value: unknown }) {
     super.onValueChange(event, this.config.getFormFields(this.isEdit()));
   }
 
-  onSubmit(formData: any): void {
+  onSubmit(formData: Record<string, unknown>): void {
     this.isSubmitting.set(true);
     const payload = this.config.preparePayload(formData);
 

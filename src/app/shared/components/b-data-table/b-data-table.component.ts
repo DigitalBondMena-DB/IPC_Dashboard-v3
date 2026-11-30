@@ -15,6 +15,8 @@ import {
 } from 'lucide-angular';
 import { Tooltip } from 'primeng/tooltip';
 
+export type TableRow = Record<string, unknown>;
+
 @Component({
   selector: 'app-b-data-table',
   imports: [DatePipe, LucideAngularModule, Tooltip],
@@ -25,7 +27,7 @@ import { Tooltip } from 'primeng/tooltip';
 export class BDataTableComponent {
   // Inputs
   columns = input.required<ITableColumn[]>();
-  data = input<any[]>([]);
+  data = input<TableRow[]>([]);
   totalRecords = input(0);
   rows = input(10);
   loading = input(false);
@@ -39,10 +41,10 @@ export class BDataTableComponent {
   sortChange = output<{ field: string; direction: 'asc' | 'desc' }>();
   rowsChange = output<number>();
   retryLoad = output<void>();
-  toggleChange = output<{ item: any; field: string; value: boolean }>();
-  editClick = output<any>();
-  duplicateClick = output<any>();
-  viewClick = output<any>();
+  toggleChange = output<{ item: TableRow; field: string; value: boolean }>();
+  editClick = output<TableRow>();
+  duplicateClick = output<TableRow>();
+  viewClick = output<TableRow>();
 
   // Local state
   currentSortField = signal('');
@@ -150,21 +152,21 @@ export class BDataTableComponent {
     this.rowsChange.emit(value);
   }
 
-  onToggle(item: any, field: string, col?: ITableColumn): void {
+  onToggle(item: TableRow, field: string, col?: ITableColumn): void {
     if (this.isToggleDisabled(item, col)) return;
     this.toggleChange.emit({ item, field, value: !item[field] });
   }
 
-  onEdit(item: any, col?: ITableColumn): void {
+  onEdit(item: TableRow, col?: ITableColumn): void {
     if (this.isEditDisabled(item, col)) return;
     this.editClick.emit(item);
   }
 
-  onDuplicate(item: any): void {
+  onDuplicate(item: TableRow): void {
     this.duplicateClick.emit(item);
   }
 
-  onView(item: any): void {
+  onView(item: TableRow): void {
     this.viewClick.emit(item);
   }
 
@@ -174,7 +176,7 @@ export class BDataTableComponent {
     return this.currentSortDir() === 'asc' ? this.arrowUpIcon : this.arrowDownIcon;
   }
 
-  isToggleDisabled(item: any, col?: ITableColumn): boolean {
+  isToggleDisabled(item: TableRow, col?: ITableColumn): boolean {
     if (
       this.ignoreCanBeEdited() ||
       this.ignoreCanBeEditedForToggle() ||
@@ -186,25 +188,25 @@ export class BDataTableComponent {
     return this.isCanBeEdited(item);
   }
 
-  isEditDisabled(item: any, col?: ITableColumn): boolean {
+  isEditDisabled(item: TableRow, col?: ITableColumn): boolean {
     if (this.ignoreCanBeEdited() || col?.ignoreCanBeEdited) {
       return false;
     }
     return this.isCanBeEdited(item);
   }
 
-  isCanBeEdited(item: any): boolean {
-    if (item?.can_be_edited === undefined) {
+  isCanBeEdited(item: TableRow): boolean {
+    if (item?.['can_be_edited'] === undefined) {
       return false;
     }
-    return item?.can_be_edited === false;
+    return item?.['can_be_edited'] === false;
   }
 
-  getCellValue(row: any, col: ITableColumn): any {
+  getCellValue(row: TableRow, col: ITableColumn): string {
     const value = row[col.field];
     if (col.transform) {
-      return col.transform(value);
+      return String(col.transform(value) ?? 'N/A');
     }
-    return value ?? 'N/A';
+    return String(value ?? 'N/A');
   }
 }

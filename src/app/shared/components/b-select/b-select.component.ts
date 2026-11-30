@@ -48,7 +48,7 @@ export class BSelectComponent implements ControlValueAccessor, OnDestroy {
   label = input<string>('');
   subLable = input<string>('');
   placeholder = input<string>('');
-  options = input<any[]>([]);
+  options = input<{ label: string | null; value: unknown; disabled?: boolean }[]>([]);
   filter = input<boolean>(false);
   virtualScroll = input<boolean>(false);
   loading = input<boolean>(false);
@@ -56,32 +56,32 @@ export class BSelectComponent implements ControlValueAccessor, OnDestroy {
   errorMessage = input<string | null>(null);
   disabledTooltip = input<string>('');
   // Outputs
-  onSearch = output<string>();
-  onScrollPagination = output<any>();
+  searched = output<string>();
+  scrollPagination = output<{ last: number }>();
 
-  value = signal<any>(null);
+  value = signal<unknown>(null);
   disabled = signal<boolean>(false);
 
   private searchSubject = new Subject<string>();
   private searchSubscription = this.searchSubject
     .pipe(debounceTime(300), distinctUntilChanged())
-    .subscribe((text) => this.onSearch.emit(text));
+    .subscribe((text) => this.searched.emit(text));
 
-  onChange: any = () => {};
-  onTouched: any = () => {};
+  onChange: (value: unknown) => void = () => undefined;
+  onTouched: () => void = () => undefined;
 
-  onSelectChange(event: any) {
+  onSelectChange(event: { value: unknown }) {
     const val = event.value;
     this.value.set(val);
     this.onChange(val);
   }
 
-  onModelChange(val: any) {
+  onModelChange(val: unknown) {
     this.value.set(val);
     this.onChange(val);
   }
 
-  onFilterChange(event: any) {
+  onFilterChange(event: { filter: string }) {
     this.searchSubject.next(event.filter);
   }
 
@@ -89,19 +89,19 @@ export class BSelectComponent implements ControlValueAccessor, OnDestroy {
     if (!this.loading()) {
       const opts = this.options();
       // Emulate the PrimeNG LazyLoadEvent "last" property to satisfy base-id-component requirements
-      this.onScrollPagination.emit({ last: opts ? opts.length : 999999 });
+      this.scrollPagination.emit({ last: opts ? opts.length : 999999 });
     }
   }
 
-  writeValue(value: any): void {
+  writeValue(value: unknown): void {
     this.value.set(value || null);
   }
 
-  registerOnChange(fn: any): void {
+  registerOnChange(fn: (value: unknown) => void): void {
     this.onChange = fn;
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 

@@ -4,7 +4,7 @@ import { AuthService } from '../services/auth.service';
 import { Role } from '@/shared/models/users-role.model';
 import { MessageService } from 'primeng/api';
 
-export const roleGuard: CanMatchFn = (route, segments) => {
+export const roleGuard: CanMatchFn = (route) => {
   const authService = inject(AuthService);
   const messageService = inject(MessageService);
   const allowedRoles = route.data?.['roles'] as Role[];

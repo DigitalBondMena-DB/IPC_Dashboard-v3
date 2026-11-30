@@ -128,8 +128,8 @@
 </div>
 
 @if (showWeightWarningModal()) {
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" (click)="cancelProceedToNextStep()">
-  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4" (click)="$event.stopPropagation()">
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" tabindex="0" role="dialog" (click)="cancelProceedToNextStep()" (keydown.escape)="cancelProceedToNextStep()">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4" tabindex="0" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
     <div class="flex items-start gap-3">
       <div class="p-2 rounded-full bg-amber-100 text-amber-600 shrink-0">
         <lucide-angular [img]="alertIcon" [size]="22" />
@@ -194,10 +194,10 @@
           </div>
 
           <app-b-checkbox [formControl]="domainNode.get('allow_na')" label="N/A" class="scale-75 -mt-3.5"
-            (change)="toggleDomainNa(domainNode, $event)" />
+            (changed)="toggleDomainNa(domainNode, $event)" />
 
           <app-b-checkbox [formControl]="domainNode.get('asks_department')" label="Ask Department"
-            class="scale-75 -mt-3.5" (change)="toggleAsksDepartment(domainNode, $event)" />
+            class="scale-75 -mt-3.5" (changed)="toggleAsksDepartment(domainNode, $event)" />
 
           <input [formControl]="domainNode.get('title')" (blur)="onNodeBlur(domainNode)" placeholder="Enter name..."
             class="flex-1 bg-transparent border-none focus:outline-0 text-sm font-semibold text-black-400" />
@@ -250,7 +250,7 @@
             </div>
           </div>
 
-          <button (click)="onDuplicate(domainNode, level, $index)"
+          <button (click)="onDuplicate(domainNode)"
             class="p-2 text-blue-400 hover:bg-blue-50 rounded-lg transition-colors" pTooltip="Duplicate"
             tooltipPosition="top">
             <lucide-angular [img]="copyIcon" [size]="18" />

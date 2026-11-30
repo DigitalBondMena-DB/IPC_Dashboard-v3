@@ -16,6 +16,7 @@ export interface RecentSubmission {
   submitted_at: string | null;
   entity_name: string;
   status: string;
+  [key: string]: unknown;
 }
 
 export interface ReportOverviewData {

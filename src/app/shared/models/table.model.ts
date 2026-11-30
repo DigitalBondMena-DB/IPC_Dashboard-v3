@@ -3,11 +3,11 @@ export interface ITableColumn {
   header: string;
   sortable?: boolean;
   is_active_actions?: boolean;
-  type?: 'text' | 'date' | 'toggle' | 'actions';
+  type?: string;
   duplicate?: boolean;
   viewOnly?: boolean;
   customClass?: string;
-  transform?: (value: any) => any;
+  transform?: (value: unknown) => unknown;
   ignoreCanBeEdited?: boolean;
   ignoreCanBeEditedForToggle?: boolean;
 }

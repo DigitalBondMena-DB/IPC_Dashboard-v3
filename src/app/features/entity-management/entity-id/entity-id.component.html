@@ -14,9 +14,9 @@
         [loading]="isSubmitting()"
         (formSubmit)="onSubmit($event)"
         (formCancel)="onCancel()"
-        (onSearch)="onDropdownSearch($event)"
-        (onScrollPagination)="onDropdownScroll($event)"
-        (onValueChange)="onValueChange($event)"
+        (searched)="onDropdownSearch($event)"
+        (scrollPagination)="onDropdownScroll($event)"
+        (valueChange)="onValueChange($event)"
       />
     }
   </div>

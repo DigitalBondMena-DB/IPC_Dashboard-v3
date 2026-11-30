@@ -2,7 +2,6 @@ import {
   Component,
   ChangeDetectionStrategy,
   input,
-  output,
   signal,
   ViewEncapsulation,
   forwardRef,
@@ -10,7 +9,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, CalendarDays } from 'lucide-angular';
 import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
-import { NgxDaterangepickerMd, LocaleService, LOCALE_CONFIG } from 'ngx-daterangepicker-material';
+import { NgxDaterangepickerMd, LocaleService, LOCALE_CONFIG, DaterangepickerComponent } from 'ngx-daterangepicker-material';
 import moment from 'moment';
 
 @Component({
@@ -37,17 +36,22 @@ export class BDateRangePickerComponent implements ControlValueAccessor {
 
   readonly calendarIcon = CalendarDays;
 
-  selectedRange = signal<any>(null);
+  selectedRange = signal<{
+    startDate?: { format: (fmt?: string) => string };
+    endDate?: { format: (fmt?: string) => string };
+    chosenLabel?: string;
+    label?: string;
+  } | null>(null);
   isDateDropdownOpen = signal<boolean>(false);
-  
-  ranges: any = {
+
+  ranges: DaterangepickerComponent['ranges'] = {
     Today: [moment(), moment()],
     Yesterday: [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
     'Last 7 Days': [moment().subtract(6, 'days'), moment()],
     'Last 30 Days': [moment().subtract(29, 'days'), moment()],
     'Last 6 Months': [moment().subtract(6, 'month'), moment()],
     Lifetime: [moment('2020-01-01'), moment()],
-  };
+  } as unknown as DaterangepickerComponent['ranges'];
 
   rangeToNameMap: Record<string, string> = {
     Today: 'today',
@@ -59,16 +63,16 @@ export class BDateRangePickerComponent implements ControlValueAccessor {
   };
 
   disabled = false;
-  onChange: any = () => {};
-  onTouch: any = () => {};
+  onChange: (value: unknown) => void = () => undefined;
+  onTouch: () => void = () => undefined;
 
-  writeValue(obj: any): void {
+  writeValue(obj: { from?: string; to?: string; range?: string } | null): void {
     if (obj) {
       if (obj.from && obj.to) {
         this.selectedRange.set({
           startDate: moment(obj.from),
           endDate: moment(obj.to),
-          chosenLabel: obj.range || 'Custom Range'
+          chosenLabel: obj.range || 'Custom Range',
         });
       }
     } else {
@@ -76,11 +80,11 @@ export class BDateRangePickerComponent implements ControlValueAccessor {
     }
   }
 
-  registerOnChange(fn: any): void {
+  registerOnChange(fn: (value: unknown) => void): void {
     this.onChange = fn;
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouch = fn;
   }
 
@@ -94,7 +98,12 @@ export class BDateRangePickerComponent implements ControlValueAccessor {
     }
   }
 
-  onDatesUpdated(event: any) {
+  onDatesUpdated(event: {
+    startDate?: { format: (fmt?: string) => string };
+    endDate?: { format: (fmt?: string) => string };
+    chosenLabel?: string;
+    label?: string;
+  }) {
     this.selectedRange.set(event);
   }
 
@@ -105,7 +114,7 @@ export class BDateRangePickerComponent implements ControlValueAccessor {
       value = {
         from: range.startDate.format('YYYY-MM-DD'),
         to: range.endDate.format('YYYY-MM-DD'),
-        range: this.rangeToNameMap[range.label] || '',
+        range: (range.label && this.rangeToNameMap[range.label]) || '',
       };
     }
     

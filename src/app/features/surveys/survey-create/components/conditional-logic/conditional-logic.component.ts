@@ -1,7 +1,6 @@
 import {
   Component,
   inject,
-  OnInit,
   ChangeDetectionStrategy,
   effect,
   computed,
@@ -23,7 +22,7 @@ import { filter, map, startWith } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConditionalLogicStateService],
 })
-export class ConditionalLogicComponent implements OnInit {
+export class ConditionalLogicComponent {
   private readonly state = inject(ConditionalLogicStateService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -32,7 +31,7 @@ export class ConditionalLogicComponent implements OnInit {
   readonly PlusIcon = Plus;
   readonly currentUrl = toSignal(
     this.router.events.pipe(
-      filter((event: any) => event instanceof NavigationEnd),
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       map(() => this.router.url),
       startWith(this.router.url),
     ),
@@ -64,6 +63,4 @@ export class ConditionalLogicComponent implements OnInit {
   onAddLogic() {
     this.router.navigate(['./form'], { relativeTo: this.route });
   }
-
-  ngOnInit() {}
 }

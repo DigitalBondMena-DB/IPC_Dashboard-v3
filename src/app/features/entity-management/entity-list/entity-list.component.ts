@@ -74,7 +74,7 @@ export class EntityListComponent {
     () => this.config.parent_type,
   );
 
-  localData = signal<any[]>([]);
+  localData = signal<Record<string, unknown>[]>([]);
 
   constructor() {
     effect(() => {
@@ -115,30 +115,32 @@ export class EntityListComponent {
     this.resource.reload();
   }
 
-  onToggle(event: { item: any }): void {
-    const originalStatus = event.item.is_active;
+  onToggle(event: { item: Record<string, unknown> }): void {
+    const originalStatus = event.item['is_active'];
+    const itemId = String(event.item['id']);
 
     // Optimistic update
     this.localData.update((data) =>
       data.map((item) =>
-        item.id === event.item.id ? { ...item, is_active: !originalStatus } : item,
+        item['id'] === itemId ? { ...item, is_active: !originalStatus } : item,
       ),
     );
 
     this._Service
-      .toggleEntity(this.config.endpoint, this.config.entity_type, event.item.id)
+      .toggleEntity(this.config.endpoint, this.config.entity_type, itemId)
       .subscribe({
-        next: (res: any) => {
+        next: (res) => {
+          const message = (res as { message?: string })?.message;
           this._MessageService.add({
             summary: 'Success',
-            detail: res.message || 'Status updated successfully.',
+            detail: message || 'Status updated successfully.',
           });
         },
         error: () => {
           // Revert on error
           this.localData.update((data) =>
             data.map((item) =>
-              item.id === event.item.id ? { ...item, is_active: originalStatus } : item,
+              item['id'] === itemId ? { ...item, is_active: originalStatus } : item,
             ),
           );
           this._MessageService.add({
@@ -150,8 +152,8 @@ export class EntityListComponent {
       });
   }
 
-  onEdit(item: any): void {
-    this.router.navigate([this.config.navPath, 'edit', item.id]);
+  onEdit(item: Record<string, unknown>): void {
+    this.router.navigate([this.config.navPath, 'edit', item['id']]);
   }
 
   onCreate(): void {

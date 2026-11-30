@@ -18,7 +18,7 @@ export class DepartmentEntity extends BaseEntity {
     { field: 'is_active', header: 'Actions', type: 'toggle', customClass: 'justify-end' },
   ];
 
-  override getFormFields(isEdit?: boolean): IFormField[] {
+  override getFormFields(): IFormField[] {
     return [
       {
         key: 'name',

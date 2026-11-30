@@ -24,11 +24,11 @@ export class BInputComponent implements ControlValueAccessor {
   label = input<string>('');
   placeholder = input<string>('');
   type = input<'text' | 'password' | 'email' | 'number'>('text');
-  icon = input<any>();
-  eyeIcon = input<any>(Eye);
-  eyeOffIcon = input<any>(EyeOff);
+  icon = input<typeof Eye>();
+  eyeIcon = input<typeof Eye>(Eye);
+  eyeOffIcon = input<typeof EyeOff>(EyeOff);
   errorMessage = input<string | null>(null);
-  options = input<any[]>([]);
+  options = input<{ label: string | null; value: unknown }[]>([]);
 
   value = signal<string>('');
   disabled = signal<boolean>(false);
@@ -36,8 +36,8 @@ export class BInputComponent implements ControlValueAccessor {
 
   hasError = input<boolean>(false);
 
-  onChange: any = () => {};
-  onTouched: any = () => {};
+  onChange: (value: string) => void = () => undefined;
+  onTouched: () => void = () => undefined;
 
   inputType() {
     if (this.type() === 'password') {
@@ -60,15 +60,15 @@ export class BInputComponent implements ControlValueAccessor {
     this.onTouched();
   }
 
-  writeValue(value: any): void {
+  writeValue(value: string | null | undefined): void {
     this.value.set(value || '');
   }
 
-  registerOnChange(fn: any): void {
+  registerOnChange(fn: (value: string) => void): void {
     this.onChange = fn;
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 

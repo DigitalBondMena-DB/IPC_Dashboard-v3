@@ -1,3 +1,4 @@
+import { ValidatorFn } from '@angular/forms';
 import { Role } from './users-role.model';
 export interface IFormField {
   key: string;
@@ -5,8 +6,8 @@ export interface IFormField {
   subLable?: string;
   type: 'text' | 'password' | 'email' | 'checkbox' | 'select' | 'multiselect' | 'number' | 'image';
   placeholder?: string;
-  options?: { label: string; value: any }[];
-  validators?: any[];
+  options?: { label: string | null; value: unknown }[];
+  validators?: ValidatorFn[];
   colSpan?: string;
   filter?: boolean;
   virtualScroll?: boolean;

@@ -1,6 +1,6 @@
 import { inject, Injectable, Signal } from '@angular/core';
 import { HttpResourceRef } from '@angular/common/http';
-import { HttpService } from '@/core/services/http.service';
+import { HttpService, QueryParamsType } from '@/core/services/http.service';
 
 @Injectable({
   providedIn: 'root'
@@ -10,7 +10,7 @@ export class DropdownCascadeService {
 
   get<T>(
     endpoint: string | (() => string | undefined) | undefined,
-    params?: Signal<any>
+    params?: Signal<QueryParamsType>
   ): HttpResourceRef<T | undefined> {
     return this.httpService.get<T>(endpoint, params);
   }
