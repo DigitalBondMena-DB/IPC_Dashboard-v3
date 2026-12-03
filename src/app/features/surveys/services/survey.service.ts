@@ -58,6 +58,12 @@ export class SurveyService extends HttpService {
     });
   }
 
+  fetchSurveyById(id: string | number): Observable<SurveyResponse> {
+    return this.http.get<SurveyResponse>(
+      `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.SURVEYS.BASE}/${id}`,
+    );
+  }
+
   getSurveyOverview(id: string | number): HttpResourceRef<SurveyOverviewResponse | undefined> {
     return this.get<SurveyOverviewResponse>(`${API_CONFIG.ENDPOINTS.SURVEYS.BASE}/${id}/overview`);
   }

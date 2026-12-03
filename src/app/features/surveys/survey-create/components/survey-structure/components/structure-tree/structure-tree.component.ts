@@ -94,8 +94,13 @@ export class StructureTreeComponent {
   }
 
   isLoaded = this.state.isLoaded;
+  loadError = this.state.loadError;
   weightingType = this.state.weightingType;
   isStructureValid = this.state.isStructureValid;
+
+  retryLoad() {
+    this.state.retryLoad();
+  }
 
   addDomain() {
     this.state.addDomain();
@@ -246,7 +251,7 @@ export class StructureTreeComponent {
     this.router.navigate(['../graded'], { relativeTo: this.route, queryParams: { from: 'tree' } });
   }
 
-  goToConfirmation() {
+  async goToConfirmation() {
     if (!this.isStructureValid()) {
       return;
     }
@@ -254,12 +259,18 @@ export class StructureTreeComponent {
       this.showWeightWarningModal.set(true);
       return;
     }
-    this.router.navigate(['../graded-review'], { relativeTo: this.route });
+    const ok = await this.state.flushPendingChanges();
+    if (ok) {
+      this.router.navigate(['../graded-review'], { relativeTo: this.route });
+    }
   }
 
-  confirmProceedToNextStep() {
+  async confirmProceedToNextStep() {
     this.showWeightWarningModal.set(false);
-    this.router.navigate(['../graded-review'], { relativeTo: this.route });
+    const ok = await this.state.flushPendingChanges();
+    if (ok) {
+      this.router.navigate(['../graded-review'], { relativeTo: this.route });
+    }
   }
 
   cancelProceedToNextStep() {

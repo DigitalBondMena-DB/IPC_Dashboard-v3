@@ -94,6 +94,14 @@ export class LogicReviewComponent implements OnInit {
   readonly selectedSurveyId = this.state.activeSurveyId;
   readonly standaloneMode = this.state.standaloneMode;
   readonly surveyOptions = this.state.surveyOptions;
+  readonly isInitialLoading = this.state.isInitialLoading;
+  readonly loadError = this.state.loadError;
+  readonly isRuleSaving = this.state.isRuleSaving;
+  readonly deletingRuleId = this.state.deletingRuleId;
+
+  retryLoad() {
+    this.state.retryLoad();
+  }
 
   ngOnInit() {
     const domainId = this.route.snapshot.queryParamMap.get('domain_id');
@@ -144,7 +152,6 @@ export class LogicReviewComponent implements OnInit {
         this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Rule updated' });
         this.reviewEditIndex.set(null);
         this.reviewEditForm.set(null);
-        this.state.surveyResource?.reload();
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Could not update' }),
     });
@@ -162,7 +169,9 @@ export class LogicReviewComponent implements OnInit {
       this.state.deleteLogicRule(ruleId).subscribe({
         next: () => {
           this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Rule deleted' });
-          this.state.surveyResource?.reload();
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to delete rule' });
         },
       });
     }

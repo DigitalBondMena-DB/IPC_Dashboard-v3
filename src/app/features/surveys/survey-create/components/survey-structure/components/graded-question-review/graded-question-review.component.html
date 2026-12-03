@@ -22,10 +22,27 @@
 
   <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 space-y-8">
     @if (!isLoaded()) {
-      <div class="flex items-center justify-center py-16">
-        <span
-          class="w-8 h-8 border-3 border-gray-200 border-t-blue-500 rounded-full animate-spin"
-        ></span>
+      <div class="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading graded questions">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="p-4 rounded-xl border border-gray-100 space-y-3">
+            <div class="h-5 w-44 bg-gray-200 rounded"></div>
+            <div class="h-12 w-full bg-gray-50 rounded-lg"></div>
+          </div>
+        }
+      </div>
+    } @else if (loadError()) {
+      <div class="flex flex-col items-center justify-center py-14 text-center">
+        <div class="bg-red-50 text-red-700 p-6 rounded-xl border border-red-100 max-w-md">
+          <h3 class="font-bold mb-2">Failed to load graded questions</h3>
+          <p class="text-sm mb-4">{{ loadError() }}</p>
+          <button
+            type="button"
+            (click)="retryLoad()"
+            class="px-4 py-2 bg-white text-red-600 border border-red-200 rounded-lg shadow-sm text-sm font-medium hover:bg-red-50 transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
       </div>
     } @else if (allQuestionsFlat().length > 0) {
       <div class="space-y-4">

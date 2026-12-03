@@ -10,6 +10,7 @@ import { LucideAngularModule, Settings } from 'lucide-angular';
 import { BaseIdComponent } from '@shared/base/base-id-component';
 import { getCommonRelationalFields } from '@shared/config/common-fields.config';
 import { FormCascadeUtil } from '@shared/utils/form-cascade.util';
+import { SurveyWizardDataService } from '../../../services/survey-wizard-data.service';
 
 @Component({
   selector: 'app-survey-setup',
@@ -51,6 +52,20 @@ import { FormCascadeUtil } from '@shared/utils/form-cascade.util';
             <div class="h-12 w-32 bg-gray-200 rounded-xl"></div>
           </div>
         </div>
+      } @else if (loadError()) {
+        <div class="flex flex-col items-center justify-center py-14 text-center">
+          <div class="bg-red-50 text-red-700 p-6 rounded-xl border border-red-100 max-w-md">
+            <h3 class="font-bold mb-2">Failed to load survey setup</h3>
+            <p class="text-sm mb-4">{{ loadError() }}</p>
+            <button
+              type="button"
+              (click)="retryLoad()"
+              class="px-4 py-2 bg-white text-red-600 border border-red-200 rounded-lg shadow-sm text-sm font-medium hover:bg-red-50 transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
       } @else {
         <app-b-form-builder
           [fields]="fields()"
@@ -73,15 +88,16 @@ export class SurveySetupComponent extends BaseIdComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly surveyService = inject(SurveyService);
   private readonly messageService = inject(MessageService);
+  private readonly wizardData = inject(SurveyWizardDataService);
 
   readonly settingsIcon = Settings;
 
   id = signal<string | null>(this.route.parent?.snapshot.paramMap.get('id') || null);
   private readonly initialSurveyData = signal<Record<string, unknown> | null>(null);
+  private lastHydratedVersion = -1;
 
-  // Resource for loading existing survey data
-  surveyResource = this.id() ? this.surveyService.getSurveyById(this.id()!) : null;
-  readonly isLoading = computed(() => this.surveyResource?.isLoading() ?? false);
+  readonly isLoading = computed(() => (this.id() ? this.wizardData.isInitialLoading() : false));
+  readonly loadError = computed(() => (this.id() ? this.wizardData.loadError() : null));
 
   rawFields: IFormField[] = [
     {
@@ -121,15 +137,25 @@ export class SurveySetupComponent extends BaseIdComponent {
     super();
     this.initDependencies(this.rawFields);
 
-    // Sync initial survey data to formValues signal
+    if (this.id()) {
+      this.wizardData.setActiveSurveyId(this.id());
+    }
+
+    // Sync initial survey data to formValues signal when fetched or reloaded
     effect(() => {
-      const data = this.surveyResource?.value();
-      if (data) {
+      const data = this.wizardData.surveyData();
+      const loadVersion = this.wizardData.serverLoadVersion();
+      if (data && this.id() && this.lastHydratedVersion !== loadVersion) {
+        this.lastHydratedVersion = loadVersion;
         const transformed = this.transformResponse(data);
         this.formValues.set(transformed);
         this.initialSurveyData.set(transformed);
       }
     });
+  }
+
+  retryLoad(): void {
+    this.wizardData.retryLoad();
   }
 
   // Transform API response to match form keys and "Select All" logic
@@ -139,7 +165,11 @@ export class SurveySetupComponent extends BaseIdComponent {
 
     // Additional custom survey mappings
     const categories = data['categories'] as { id: unknown }[] | undefined;
-    transformed['category_ids'] = categories?.map((c) => c.id) || [];
+    if (categories) {
+      transformed['category_ids'] = categories.map((c) => c.id);
+    } else if (!transformed['category_ids']) {
+      transformed['category_ids'] = [];
+    }
     transformed['weighting_type'] = data['weighting_type'] || 'manual';
     transformed['deadline_hours'] = data['deadline_hours']?.toString() || '';
 
@@ -159,6 +189,7 @@ export class SurveySetupComponent extends BaseIdComponent {
     }
 
     this.isSubmitting.set(true);
+    this.wizardData.beginSave();
     const payload = this.buildPayload(data);
 
     const obs = this.id()
@@ -167,12 +198,31 @@ export class SurveySetupComponent extends BaseIdComponent {
 
     obs.subscribe({
       next: (res) => {
+        const resData = (res['data'] as Record<string, unknown> | undefined) || {};
+        const newId = String(resData['id'] || this.id() || '');
+        const mergedFields: Record<string, unknown> = {
+          ...data,
+          ...payload,
+          ...resData,
+          id: newId,
+        };
+
+        if (this.id()) {
+          this.wizardData.patchSurveyFields(mergedFields);
+          const transformed = this.transformResponse(mergedFields);
+          this.formValues.set(transformed);
+          this.initialSurveyData.set(transformed);
+        } else {
+          this.wizardData.seedSurvey(newId, mergedFields);
+        }
+
+        this.wizardData.endSave(true);
         this.messageService.add({ severity: 'success', summary: 'Success', detail: res.message });
-        const newId = (res['data'] as { id?: string | number } | undefined)?.id || this.id();
         this.router.navigate(['/survey/edit', newId, 'preliminary-questions']);
         this.isSubmitting.set(false);
       },
       error: (err: { error?: { message?: string } }) => {
+        this.wizardData.endSave(false);
         this.isSubmitting.set(false);
         this.messageService.add({
           severity: 'error',

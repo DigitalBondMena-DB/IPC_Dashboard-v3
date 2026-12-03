@@ -3,21 +3,31 @@ import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, FormArray, FormControl, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MessageService, TreeNode } from 'primeng/api';
-import { HttpResourceRef } from '@angular/common/http';
-import { SurveyResponse, SurveyService } from '@features/surveys/services/survey.service';
+import { SurveyService } from '@features/surveys/services/survey.service';
+import { SurveyWizardDataService } from '@features/surveys/services/survey-wizard-data.service';
 import { debounceTime } from 'rxjs';
+
+interface PendingToggleEntry {
+  timer: ReturnType<typeof setTimeout>;
+  node: FormGroup;
+}
 
 @Injectable()
 export class SurveyStructureStateService implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly surveyService = inject(SurveyService);
+  private readonly wizardData = inject(SurveyWizardDataService);
   private readonly messageService = inject(MessageService);
 
   readonly surveyId = signal<string | null>(null);
-  readonly isLoaded = signal(false);
-  readonly weightingType = signal<'manual' | 'question_count' | 'non_graded'>('question_count');
-  readonly surveyName = signal('');
+  readonly isLoaded = computed(
+    () => !this.wizardData.isInitialLoading() && (!!this.wizardData.surveyData() || !this.surveyId()),
+  );
+  readonly loadError = this.wizardData.loadError;
+  readonly isSaving = this.wizardData.isSaving;
+  readonly weightingType = this.wizardData.weightingType;
+  readonly surveyName = this.wizardData.surveyTitle;
 
   // Track context for adding question
   readonly activeNodeContext = signal<{
@@ -51,21 +61,21 @@ export class SurveyStructureStateService implements OnDestroy {
 
   readonly selectedGradedTreeNode = signal<TreeNode | null>(null);
 
+  private lastHydratedVersion = -1;
   private lastSyncedSnapshot: Record<string, unknown>[] = [];
-  private surveyResource?: HttpResourceRef<SurveyResponse | undefined>;
   private readonly persistedNaState = new Map<string | number, boolean>();
-  private readonly naDebounceTimers = new Map<string | number, ReturnType<typeof setTimeout>>();
+  private readonly naDebounceTimers = new Map<string | number, PendingToggleEntry>();
   private readonly naInFlight = new Set<string | number>();
   private readonly persistedAsksDeptState = new Map<string | number, boolean>();
-  private readonly asksDeptDebounceTimers = new Map<
-    string | number,
-    ReturnType<typeof setTimeout>
-  >();
+  private readonly asksDeptDebounceTimers = new Map<string | number, PendingToggleEntry>();
   private readonly asksDeptInFlight = new Set<string | number>();
+  private readonly inFlightPromises = new Set<Promise<boolean>>();
   private syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly unregisterFlush: () => void;
 
   constructor() {
     this.resetQuestionForm();
+    this.unregisterFlush = this.wizardData.registerFlushHandler(() => this.flushPendingChanges());
 
     let currentRoute: ActivatedRoute | null = this.route;
     let foundId = null;
@@ -80,21 +90,27 @@ export class SurveyStructureStateService implements OnDestroy {
 
     if (foundId) {
       this.surveyId.set(foundId);
-      this.surveyResource = this.surveyService.getSurveyById(foundId);
+      this.wizardData.setActiveSurveyId(foundId);
 
       effect(() => {
-        const data = this.surveyResource?.value();
-        if (data) {
-          this.weightingType.set(data.weighting_type || 'question_count');
-          this.surveyName.set(data.title || '');
+        const data = this.wizardData.surveyData();
+        const loadVersion = this.wizardData.serverLoadVersion();
+        if (data && this.lastHydratedVersion !== loadVersion) {
+          this.lastHydratedVersion = loadVersion;
           if (data.domains && data.domains.length > 0) {
             this.patchDomains(data.domains);
             this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+          } else {
+            this.domains.clear();
+            this.lastSyncedSnapshot = [];
           }
-          this.isLoaded.set(true);
         }
       });
     }
+  }
+
+  retryLoad(): void {
+    this.wizardData.retryLoad();
   }
 
   get domains() {
@@ -295,27 +311,80 @@ export class SurveyStructureStateService implements OnDestroy {
     }
   }
 
-  syncDomains() {
-    if (!this.surveyId()) return;
+  syncDomains(): Promise<boolean> {
+    if (!this.surveyId()) return Promise.resolve(true);
     const domainsPayload = this.collectDomains(this.domains);
-    this.surveyService.updateSurvey(this.surveyId()!, { domains: domainsPayload }).subscribe({
-      next: (res) => {
-        console.log('Sync response:', res);
-        const data = (res?.['data'] as { domains?: Record<string, unknown>[] } | undefined) || res;
-        if (data && data.domains) {
-          this.updateNodeIds(this.domains, data.domains);
-        }
-        this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
-      },
-      error: () => {
-        this.patchDomains(this.lastSyncedSnapshot);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to sync survey structure. Changes reverted.',
-        });
-      },
+    this.wizardData.beginSave();
+
+    const syncPromise = new Promise<boolean>((resolve) => {
+      this.surveyService.updateSurvey(this.surveyId()!, { domains: domainsPayload }).subscribe({
+        next: (res) => {
+          const data = (res?.['data'] as { domains?: Record<string, unknown>[] } | undefined) || res;
+          if (data && data.domains) {
+            this.updateNodeIds(this.domains, data.domains);
+          }
+          this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+          this.wizardData.patchDomains(this.collectDomains(this.domains));
+          this.wizardData.endSave(true);
+          resolve(true);
+        },
+        error: () => {
+          this.patchDomains(this.lastSyncedSnapshot);
+          this.wizardData.endSave(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to sync survey structure. Changes reverted.',
+          });
+          resolve(false);
+        },
+      });
     });
+
+    this.trackInFlight(syncPromise);
+    return syncPromise;
+  }
+
+  private trackInFlight(promise: Promise<boolean>): void {
+    this.inFlightPromises.add(promise);
+    void promise.finally(() => {
+      this.inFlightPromises.delete(promise);
+    });
+  }
+
+  async flushPendingChanges(): Promise<boolean> {
+    if (this.syncDebounceTimer) {
+      clearTimeout(this.syncDebounceTimer);
+      this.syncDebounceTimer = null;
+      void this.syncDomains();
+    }
+
+    if (this.naDebounceTimers.size > 0) {
+      const entries = Array.from(this.naDebounceTimers.entries());
+      this.naDebounceTimers.clear();
+      for (const [id, entry] of entries) {
+        clearTimeout(entry.timer);
+        this.processNaSync(entry.node, id);
+      }
+    }
+
+    if (this.asksDeptDebounceTimers.size > 0) {
+      const entries = Array.from(this.asksDeptDebounceTimers.entries());
+      this.asksDeptDebounceTimers.clear();
+      for (const [id, entry] of entries) {
+        clearTimeout(entry.timer);
+        this.processAsksDeptSync(entry.node, id);
+      }
+    }
+
+    let allSucceeded = true;
+    while (this.inFlightPromises.size > 0) {
+      const results = await Promise.all(Array.from(this.inFlightPromises));
+      if (results.some((ok) => !ok)) {
+        allSucceeded = false;
+      }
+    }
+    return allSucceeded;
   }
 
   private updateNodeIds(formArray: FormArray, dataArray: Record<string, unknown>[]) {
@@ -419,7 +488,7 @@ export class SurveyStructureStateService implements OnDestroy {
     // 2. Debounce backend synchronization to avoid racing and duplicate toggles
     if (id) {
       if (this.naDebounceTimers.has(id)) {
-        clearTimeout(this.naDebounceTimers.get(id));
+        clearTimeout(this.naDebounceTimers.get(id)!.timer);
       }
 
       const timer = setTimeout(() => {
@@ -427,13 +496,14 @@ export class SurveyStructureStateService implements OnDestroy {
         this.processNaSync(node, id);
       }, 350);
 
-      this.naDebounceTimers.set(id, timer);
+      this.naDebounceTimers.set(id, { timer, node });
     } else {
       if (this.syncDebounceTimer) {
         clearTimeout(this.syncDebounceTimer);
       }
       this.syncDebounceTimer = setTimeout(() => {
-        this.syncDomains();
+        this.syncDebounceTimer = null;
+        void this.syncDomains();
       }, 350);
     }
   }
@@ -455,39 +525,49 @@ export class SurveyStructureStateService implements OnDestroy {
     }
 
     this.naInFlight.add(id);
+    this.wizardData.beginSave();
 
-    this.surveyService.toggleDomainNa(id).subscribe({
-      next: () => {
-        this.naInFlight.delete(id);
-        const newPersisted = !persistedValue;
-        this.persistedNaState.set(id, newPersisted);
-        this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+    const promise = new Promise<boolean>((resolve) => {
+      this.surveyService.toggleDomainNa(id).subscribe({
+        next: () => {
+          this.naInFlight.delete(id);
+          const newPersisted = !persistedValue;
+          this.persistedNaState.set(id, newPersisted);
+          this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+          this.wizardData.patchDomains(this.collectDomains(this.domains));
+          this.wizardData.endSave(true);
 
-        // Check if user changed UI again while this request was in flight:
-        const latestUiValue = !!node.get('allow_na')?.value;
-        if (latestUiValue !== newPersisted) {
-          this.processNaSync(node, id);
-        }
-      },
-      error: (err) => {
-        this.naInFlight.delete(id);
+          // Check if user changed UI again while this request was in flight:
+          const latestUiValue = !!node.get('allow_na')?.value;
+          if (latestUiValue !== newPersisted) {
+            this.processNaSync(node, id);
+          }
+          resolve(true);
+        },
+        error: (err) => {
+          this.naInFlight.delete(id);
+          this.wizardData.endSave(false);
 
-        // Rollback: Revert node and all descendants to persisted backend state
-        const rollbackValue = this.persistedNaState.get(id) ?? false;
-        node.get('allow_na')?.setValue(rollbackValue, { emitEvent: false });
-        if (rollbackValue) {
-          this.setDescendantsNaState(node, true, true);
-        } else {
-          this.setDescendantsNaState(node, false, false);
-        }
+          // Rollback: Revert node and all descendants to persisted backend state
+          const rollbackValue = this.persistedNaState.get(id) ?? false;
+          node.get('allow_na')?.setValue(rollbackValue, { emitEvent: false });
+          if (rollbackValue) {
+            this.setDescendantsNaState(node, true, true);
+          } else {
+            this.setDescendantsNaState(node, false, false);
+          }
 
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: err?.error?.message || 'Failed to toggle N/A status. Changes reverted.',
-        });
-      },
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err?.error?.message || 'Failed to toggle N/A status. Changes reverted.',
+          });
+          resolve(false);
+        },
+      });
     });
+
+    this.trackInFlight(promise);
   }
 
   private setDescendantsNaState(node: FormGroup, isNa: boolean, isDisabled: boolean) {
@@ -509,12 +589,14 @@ export class SurveyStructureStateService implements OnDestroy {
   }
 
   ngOnDestroy() {
-    this.naDebounceTimers.forEach((timer) => clearTimeout(timer));
+    this.unregisterFlush();
+    this.naDebounceTimers.forEach((entry) => clearTimeout(entry.timer));
     this.naDebounceTimers.clear();
-    this.asksDeptDebounceTimers.forEach((timer) => clearTimeout(timer));
+    this.asksDeptDebounceTimers.forEach((entry) => clearTimeout(entry.timer));
     this.asksDeptDebounceTimers.clear();
     if (this.syncDebounceTimer) {
       clearTimeout(this.syncDebounceTimer);
+      this.syncDebounceTimer = null;
     }
   }
 
@@ -533,7 +615,7 @@ export class SurveyStructureStateService implements OnDestroy {
     // 2. Debounce backend synchronization to avoid racing and duplicate toggles
     if (id) {
       if (this.asksDeptDebounceTimers.has(id)) {
-        clearTimeout(this.asksDeptDebounceTimers.get(id));
+        clearTimeout(this.asksDeptDebounceTimers.get(id)!.timer);
       }
 
       const timer = setTimeout(() => {
@@ -541,13 +623,14 @@ export class SurveyStructureStateService implements OnDestroy {
         this.processAsksDeptSync(node, id);
       }, 350);
 
-      this.asksDeptDebounceTimers.set(id, timer);
+      this.asksDeptDebounceTimers.set(id, { timer, node });
     } else {
       if (this.syncDebounceTimer) {
         clearTimeout(this.syncDebounceTimer);
       }
       this.syncDebounceTimer = setTimeout(() => {
-        this.syncDomains();
+        this.syncDebounceTimer = null;
+        void this.syncDomains();
       }, 350);
     }
   }
@@ -567,49 +650,60 @@ export class SurveyStructureStateService implements OnDestroy {
     }
 
     this.asksDeptInFlight.add(id);
+    this.wizardData.beginSave();
 
-    this.surveyService.toggleAsksDepartment(id).subscribe({
-      next: () => {
-        this.asksDeptInFlight.delete(id);
-        const newPersisted = !persistedValue;
-        this.syncPersistedAsksDeptState(node, id, newPersisted);
-        this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+    const promise = new Promise<boolean>((resolve) => {
+      this.surveyService.toggleAsksDepartment(id).subscribe({
+        next: () => {
+          this.asksDeptInFlight.delete(id);
+          const newPersisted = !persistedValue;
+          this.syncPersistedAsksDeptState(node, id, newPersisted);
+          this.lastSyncedSnapshot = structuredClone(this.domains.getRawValue());
+          this.wizardData.patchDomains(this.collectDomains(this.domains));
+          this.wizardData.endSave(true);
 
-        const latestUiValue = !!node.get('asks_department')?.value;
-        if (latestUiValue !== newPersisted) {
-          this.processAsksDeptSync(node, id);
-        }
-      },
-      error: (err) => {
-        this.asksDeptInFlight.delete(id);
+          const latestUiValue = !!node.get('asks_department')?.value;
+          if (latestUiValue !== newPersisted) {
+            this.processAsksDeptSync(node, id);
+          }
+          resolve(true);
+        },
+        error: (err) => {
+          this.asksDeptInFlight.delete(id);
+          this.wizardData.endSave(false);
 
-        // Rollback: Revert node, siblings, and all their descendants to persisted backend state
-        const rollbackValue = this.persistedAsksDeptState.get(id) ?? false;
-        node.get('asks_department')?.setValue(rollbackValue, { emitEvent: false });
-        this.setDescendantsAsksDeptState(node, rollbackValue, rollbackValue);
+          // Rollback: Revert node, siblings, and all their descendants to persisted backend state
+          const rollbackValue = this.persistedAsksDeptState.get(id) ?? false;
+          node.get('asks_department')?.setValue(rollbackValue, { emitEvent: false });
+          this.setDescendantsAsksDeptState(node, rollbackValue, rollbackValue);
 
-        const parentArray = node.parent;
-        if (parentArray instanceof FormArray && parentArray !== this.domains) {
-          parentArray.controls.forEach((sibling) => {
-            if (sibling === node) return;
-            const siblingGroup = sibling as FormGroup;
-            const siblingId = siblingGroup.get('id')?.value;
-            const siblingRollback =
-              siblingId && this.persistedAsksDeptState.has(siblingId)
-                ? this.persistedAsksDeptState.get(siblingId)!
-                : rollbackValue;
-            siblingGroup.get('asks_department')?.setValue(siblingRollback, { emitEvent: false });
-            this.setDescendantsAsksDeptState(siblingGroup, siblingRollback, siblingRollback);
+          const parentArray = node.parent;
+          if (parentArray instanceof FormArray && parentArray !== this.domains) {
+            parentArray.controls.forEach((sibling) => {
+              if (sibling === node) return;
+              const siblingGroup = sibling as FormGroup;
+              const siblingId = siblingGroup.get('id')?.value;
+              const siblingRollback =
+                siblingId && this.persistedAsksDeptState.has(siblingId)
+                  ? this.persistedAsksDeptState.get(siblingId)!
+                  : rollbackValue;
+              siblingGroup.get('asks_department')?.setValue(siblingRollback, { emitEvent: false });
+              this.setDescendantsAsksDeptState(siblingGroup, siblingRollback, siblingRollback);
+            });
+          }
+
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail:
+              err?.error?.message || 'Failed to toggle asks department status. Changes reverted.',
           });
-        }
-
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: err?.error?.message || 'Failed to toggle asks department status. Changes reverted.',
-        });
-      },
+          resolve(false);
+        },
+      });
     });
+
+    this.trackInFlight(promise);
   }
 
   private syncPersistedAsksDeptState(node: FormGroup, id: string | number, value: boolean) {
@@ -683,7 +777,6 @@ export class SurveyStructureStateService implements OnDestroy {
   }
 
   duplicateDomain(id: string | number) {
-    console.log('Duplicating domain with ID:', id);
     if (id === null || id === undefined || id === '') {
       this.messageService.add({
         severity: 'warn',
@@ -693,16 +786,19 @@ export class SurveyStructureStateService implements OnDestroy {
       return;
     }
 
+    this.wizardData.beginSave();
     this.surveyService.duplicateDomain(id).subscribe({
       next: () => {
+        this.wizardData.endSave(true);
         this.messageService.add({
           severity: 'success',
           summary: 'Success',
           detail: 'Domain duplicated successfully',
         });
-        this.surveyResource?.reload();
+        this.wizardData.reloadSurvey().subscribe();
       },
       error: (err) => {
+        this.wizardData.endSave(false);
         this.messageService.add({
           severity: 'error',
           summary: 'Error',

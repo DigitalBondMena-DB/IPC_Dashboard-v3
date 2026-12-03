@@ -97,6 +97,14 @@ export class LogicFormComponent implements OnInit {
   readonly surveyOptions = this.state.surveyOptions;
   readonly surveysResource = this.state.surveysResource;
   readonly selectedSurveyId = this.state.activeSurveyId;
+  readonly isInitialLoading = this.state.isInitialLoading;
+  readonly loadError = this.state.loadError;
+  readonly isRuleSaving = this.state.isRuleSaving;
+  readonly deletingRuleId = this.state.deletingRuleId;
+
+  retryLoad() {
+    this.state.retryLoad();
+  }
 
   ngOnInit() {
     if (this.rulesForms().length === 0) {
@@ -230,7 +238,6 @@ export class LogicFormComponent implements OnInit {
 
           this.rulesForms.set([...rules]);
           this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Rule saved' });
-          this.state.surveyResource.reload();
         },
         error: () =>
           this.messageService.add({
@@ -294,7 +301,6 @@ export class LogicFormComponent implements OnInit {
         next: () => {
           cleanup();
           this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Rule deleted' });
-          this.state.surveyResource.reload();
         },
         error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to delete' })
       });

@@ -22,8 +22,39 @@
 
   <div class="rounded-xl space-y-6">
     @if (!isLoaded()) {
-    <div class="flex items-center justify-center py-16">
-      <span class="w-8 h-8 border-3 border-gray-200 border-t-blue-500 rounded-full animate-spin"></span>
+    <div class="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading survey structure">
+      @for (item of [1, 2, 3]; track item) {
+      <div class="border border-gray-100 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3 flex-1">
+            <div class="w-8 h-6 bg-gray-200 rounded-md"></div>
+            <div class="h-5 w-48 bg-gray-200 rounded"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="h-7 w-20 bg-gray-100 rounded-lg"></div>
+            <div class="h-7 w-24 bg-gray-100 rounded-lg"></div>
+          </div>
+        </div>
+        <div class="pl-8 space-y-2">
+          <div class="h-10 w-full bg-gray-50 rounded-xl border border-gray-100"></div>
+          <div class="h-10 w-5/6 bg-gray-50 rounded-xl border border-gray-100"></div>
+        </div>
+      </div>
+      }
+    </div>
+    } @else if (loadError()) {
+    <div class="flex flex-col items-center justify-center py-14 text-center">
+      <div class="bg-red-50 text-red-700 p-6 rounded-xl border border-red-100 max-w-md">
+        <h3 class="font-bold mb-2">Failed to load survey structure</h3>
+        <p class="text-sm mb-4">{{ loadError() }}</p>
+        <button
+          type="button"
+          (click)="retryLoad()"
+          class="px-4 py-2 bg-white text-red-600 border border-red-200 rounded-lg shadow-sm text-sm font-medium hover:bg-red-50 transition-colors"
+        >
+          Try Again
+        </button>
+      </div>
     </div>
     } @else if (domains.length === 0) {
     <div class="flex flex-col items-center justify-center py-16 space-y-6">

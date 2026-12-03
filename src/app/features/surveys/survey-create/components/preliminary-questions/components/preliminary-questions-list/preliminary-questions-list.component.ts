@@ -29,6 +29,22 @@ export class PreliminaryQuestionsListComponent {
     return this.stateService.isSubmitting();
   }
 
+  get isInitialLoading() {
+    return this.stateService.isInitialLoading();
+  }
+
+  get loadError() {
+    return this.stateService.loadError();
+  }
+
+  get isSyncing() {
+    return this.stateService.isSyncing();
+  }
+
+  retryLoad() {
+    this.stateService.retryLoad();
+  }
+
   onSkip() {
     if (this.stateService.surveyId()) {
       this.router.navigate(['/survey/edit', this.stateService.surveyId()!, 'structure']);

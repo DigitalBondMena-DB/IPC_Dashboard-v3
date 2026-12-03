@@ -83,16 +83,17 @@ export class PreliminaryQuestionsFormComponent implements OnInit {
   ];
 
   showOptions = signal(false);
+  private hasPatchedInitial = false;
 
   constructor() {
     this.initForm();
 
     effect(() => {
-      // Check if we are in route, we don't have to use effect for router params but we can wait for state to load questions
       const id = this.editingId();
-      if (id) {
+      if (id && !this.hasPatchedInitial && !this.stateService.isInitialLoading()) {
         const question = this.stateService.getQuestionById(id);
         if (question) {
+          this.hasPatchedInitial = true;
           this.patchFormValues(question);
         }
       }

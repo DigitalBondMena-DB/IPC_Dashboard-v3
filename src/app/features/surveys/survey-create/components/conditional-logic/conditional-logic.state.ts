@@ -5,8 +5,9 @@ import { httpResource } from '@angular/common/http';
 import { API_CONFIG } from '@/core/config/api.config';
 import { SurveyService } from '@features/surveys/services/survey.service';
 import { SurveyLogicService } from '@features/surveys/services/survey-logic.service';
+import { SurveyWizardDataService } from '@features/surveys/services/survey-wizard-data.service';
 import { MessageService, TreeNode } from 'primeng/api';
-import { distinctUntilChanged, pairwise, Observable } from 'rxjs';
+import { distinctUntilChanged, pairwise, Observable, tap } from 'rxjs';
 
 export interface LogicRuleData {
   id: number;
@@ -47,13 +48,12 @@ export interface LogicRulePayload {
   target_answer_options?: string[];
 }
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable()
 export class ConditionalLogicStateService {
   private readonly fb = inject(FormBuilder);
   private readonly surveyService = inject(SurveyService);
   private readonly logicService = inject(SurveyLogicService);
+  private readonly wizardData = inject(SurveyWizardDataService);
   private readonly messageService = inject(MessageService);
 
   readonly activeSurveyId = signal<string | null>(null);
@@ -85,12 +85,42 @@ export class ConditionalLogicStateService {
     return data.data.map((s) => ({ label: String(s['name'] || ''), value: s['id'] }));
   });
 
-  // Active survey data
-  readonly surveyResource = httpResource<LogicSurveyData>(() => {
+  // Active survey data (Standalone uses its own resource; Wizard uses shared SurveyWizardDataService)
+  readonly standaloneSurveyResource = httpResource<LogicSurveyData>(() => {
+    if (!this.standaloneMode()) return undefined;
     const surveyId = this.activeSurveyId();
     if (!surveyId) return undefined;
     return `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.SURVEYS.BASE}/${surveyId}`;
   });
+
+  readonly activeSurveyData = computed<LogicSurveyData | null | undefined>(() =>
+    this.standaloneMode()
+      ? this.standaloneSurveyResource.value()
+      : (this.wizardData.surveyData() as LogicSurveyData | null),
+  );
+
+  readonly isInitialLoading = computed(() => {
+    if (this.standaloneMode()) {
+      return (
+        !!this.activeSurveyId() &&
+        this.standaloneSurveyResource.isLoading() &&
+        !this.standaloneSurveyResource.value()
+      );
+    }
+    return this.wizardData.isInitialLoading();
+  });
+
+  readonly loadError = computed<string | null>(() => {
+    if (this.standaloneMode()) {
+      return this.standaloneSurveyResource.error()
+        ? 'Failed to load survey data. Please try again.'
+        : null;
+    }
+    return this.wizardData.loadError();
+  });
+
+  readonly isRuleSaving = signal(false);
+  readonly deletingRuleId = signal<number | null>(null);
 
   readonly allQuestions = signal<LogicQuestion[]>([]);
 
@@ -322,6 +352,18 @@ export class ConditionalLogicStateService {
     this.domainTreeNodes.set([]);
     this.reviewDomainFilterId.set(null);
     this.editingIds.set(new Set());
+
+    if (!this.standaloneMode() && id) {
+      this.wizardData.setActiveSurveyId(id);
+    }
+  }
+
+  retryLoad(): void {
+    if (this.standaloneMode()) {
+      this.standaloneSurveyResource.reload();
+    } else {
+      this.wizardData.retryLoad();
+    }
   }
 
   // Refactored: Takes data directly instead of relying on Signal array mutation
@@ -330,22 +372,87 @@ export class ConditionalLogicStateService {
     id?: number,
     triggerQId?: number,
   ): Observable<{ data?: { id?: number }; id?: number }> {
+    const actionType =
+      payloadData.ui_action_type === 'alert' ? payloadData.alert_type : payloadData.ui_action_type;
     const payload: Record<string, unknown> = {
       trigger_answer: payloadData.trigger_answer,
-      action_type: payloadData.ui_action_type === 'alert' ? payloadData.alert_type : payloadData.ui_action_type,
-      target_question_id: payloadData.target_question_ids?.length ? payloadData.target_question_ids[0] : undefined,
-      target_question_ids: payloadData.target_question_ids?.length ? payloadData.target_question_ids : undefined,
-      target_answer_options: payloadData.target_answer_options?.length ? payloadData.target_answer_options : undefined,
+      action_type: actionType,
+      target_question_id: payloadData.target_question_ids?.length
+        ? payloadData.target_question_ids[0]
+        : undefined,
+      target_question_ids: payloadData.target_question_ids?.length
+        ? payloadData.target_question_ids
+        : undefined,
+      target_answer_options: payloadData.target_answer_options?.length
+        ? payloadData.target_answer_options
+        : undefined,
     };
 
-    if (id) {
-      return this.logicService.updateLogicRule(id, payload);
-    } else {
-      return this.logicService.createLogicRule(triggerQId!, payload);
+    const isWizard = !this.standaloneMode();
+    this.isRuleSaving.set(true);
+    if (isWizard) {
+      this.wizardData.beginSave();
     }
+
+    const request$ = id
+      ? this.logicService.updateLogicRule(id, payload)
+      : this.logicService.createLogicRule(triggerQId!, payload);
+
+    return request$.pipe(
+      tap({
+        next: (res) => {
+          this.isRuleSaving.set(false);
+          const savedId = Number(res?.data?.id || res?.id || id);
+          if (isWizard && triggerQId) {
+            this.wizardData.upsertLogicRule(triggerQId, {
+              id: savedId,
+              question_id: triggerQId,
+              trigger_answer: payloadData.trigger_answer,
+              action_type: actionType,
+              target_question_id: payload['target_question_id'],
+              target_question_ids: payload['target_question_ids'],
+              target_answer_options: payload['target_answer_options'],
+            });
+            this.wizardData.endSave(true);
+          } else {
+            this.standaloneSurveyResource.reload();
+          }
+        },
+        error: () => {
+          this.isRuleSaving.set(false);
+          if (isWizard) {
+            this.wizardData.endSave(false);
+          }
+        },
+      }),
+    );
   }
 
   deleteLogicRule(ruleId: number): Observable<unknown> {
-    return this.logicService.deleteLogicRule(ruleId);
+    const isWizard = !this.standaloneMode();
+    this.deletingRuleId.set(ruleId);
+    if (isWizard) {
+      this.wizardData.beginSave();
+    }
+
+    return this.logicService.deleteLogicRule(ruleId).pipe(
+      tap({
+        next: () => {
+          this.deletingRuleId.set(null);
+          if (isWizard) {
+            this.wizardData.removeLogicRule(ruleId);
+            this.wizardData.endSave(true);
+          } else {
+            this.standaloneSurveyResource.reload();
+          }
+        },
+        error: () => {
+          this.deletingRuleId.set(null);
+          if (isWizard) {
+            this.wizardData.endSave(false);
+          }
+        },
+      }),
+    );
   }
 }

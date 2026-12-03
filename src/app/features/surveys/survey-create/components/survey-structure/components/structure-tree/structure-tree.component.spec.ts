@@ -1,16 +1,44 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { provideZonelessChangeDetection, signal, WritableSignal } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, FormArray } from '@angular/forms';
 import { StructureTreeComponent } from './structure-tree.component';
 import { SurveyStructureStateService } from '../../survey-structure.state';
 
+interface MockStructureState {
+  domains: FormArray;
+  isLoaded: WritableSignal<boolean>;
+  loadError: WritableSignal<string | null>;
+  weightingType: WritableSignal<'manual' | 'question_count' | 'non_graded'>;
+  isStructureValid: WritableSignal<boolean>;
+  structureForm: FormGroup;
+  retryLoad: jasmine.Spy;
+  flushPendingChanges: jasmine.Spy;
+  addDomain: jasmine.Spy;
+  removeDomain: jasmine.Spy;
+  toggleNode: jasmine.Spy;
+  getSubdomains: jasmine.Spy;
+  getQuestions: jasmine.Spy;
+  addSubdomain: jasmine.Spy;
+  removeSubdomain: jasmine.Spy;
+  onNodeBlur: jasmine.Spy;
+  getRemainingWeight: jasmine.Spy;
+  syncDomains: jasmine.Spy;
+  toggleDomainNa: jasmine.Spy;
+  toggleAsksDepartment: jasmine.Spy;
+  canAddSubdomain: jasmine.Spy;
+  canAddQuestion: jasmine.Spy;
+  prepareAddQuestion: jasmine.Spy;
+  prepareEditQuestion: jasmine.Spy;
+  duplicateDomain: jasmine.Spy;
+}
+
 describe('StructureTreeComponent', () => {
   let component: StructureTreeComponent;
   let fixture: ComponentFixture<StructureTreeComponent>;
-  let mockState: Record<string, unknown>;
+  let mockState: MockStructureState;
   let mockRouter: jasmine.SpyObj<Router>;
-  let mockRoute: Record<string, unknown>;
+  let mockRoute: ActivatedRoute;
   let fb: FormBuilder;
 
   beforeEach(async () => {
@@ -21,9 +49,12 @@ describe('StructureTreeComponent', () => {
     mockState = {
       domains: mockDomainsArray,
       isLoaded: signal(true),
+      loadError: signal(null),
       weightingType: signal('question_count'),
       isStructureValid: signal(true),
       structureForm: fb.group({ domains: mockDomainsArray }),
+      retryLoad: jasmine.createSpy('retryLoad'),
+      flushPendingChanges: jasmine.createSpy('flushPendingChanges').and.resolveTo(true),
       addDomain: jasmine.createSpy('addDomain'),
       removeDomain: jasmine.createSpy('removeDomain'),
       toggleNode: jasmine.createSpy('toggleNode'),
@@ -48,7 +79,7 @@ describe('StructureTreeComponent', () => {
     };
 
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
-    mockRoute = {};
+    mockRoute = {} as ActivatedRoute;
 
     await TestBed.configureTestingModule({
       imports: [StructureTreeComponent],
@@ -164,17 +195,17 @@ describe('StructureTreeComponent', () => {
       });
     });
 
-    it('should navigate to graded-review when structure is valid', () => {
+    it('should navigate to graded-review when structure is valid', async () => {
       mockState.isStructureValid.set(true);
-      component.goToConfirmation();
+      await component.goToConfirmation();
       expect(mockRouter.navigate).toHaveBeenCalledWith(['../graded-review'], {
         relativeTo: mockRoute,
       });
     });
 
-    it('should not navigate to graded-review when structure is invalid', () => {
+    it('should not navigate to graded-review when structure is invalid', async () => {
       mockState.isStructureValid.set(false);
-      component.goToConfirmation();
+      await component.goToConfirmation();
       expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
   });
@@ -248,7 +279,7 @@ describe('StructureTreeComponent', () => {
       expect(mockState.onNodeBlur).toHaveBeenCalledWith(d1);
     });
 
-    it('should show warnings for incomplete overall and subdomain weights, expand & focus on link click, and confirm before Next Step', () => {
+    it('should show warnings for incomplete overall and subdomain weights, expand & focus on link click, and confirm before Next Step', async () => {
       mockState.weightingType.set('manual');
       mockState.isStructureValid.set(true);
 
@@ -316,7 +347,7 @@ describe('StructureTreeComponent', () => {
       expect(component.isWeightFocused(sub1)).toBe(true);
 
       // Clicking Next Step opens warning modal instead of navigating immediately
-      component.goToConfirmation();
+      await component.goToConfirmation();
       fixture.detectChanges();
       expect(component.showWeightWarningModal()).toBe(true);
       expect(mockRouter.navigate).not.toHaveBeenCalled();
@@ -327,15 +358,15 @@ describe('StructureTreeComponent', () => {
       expect(mockRouter.navigate).not.toHaveBeenCalled();
 
       // Confirm navigates normally
-      component.goToConfirmation();
-      component.confirmProceedToNextStep();
+      await component.goToConfirmation();
+      await component.confirmProceedToNextStep();
       expect(component.showWeightWarningModal()).toBe(false);
       expect(mockRouter.navigate).toHaveBeenCalledWith(['../graded-review'], {
         relativeTo: mockRoute,
       });
     });
 
-    it('should navigate directly when all domain and subdomain weights sum to 100%', () => {
+    it('should navigate directly when all domain and subdomain weights sum to 100%', async () => {
       mockState.weightingType.set('manual');
       mockState.isStructureValid.set(true);
 
@@ -366,7 +397,7 @@ describe('StructureTreeComponent', () => {
 
       expect(component.weightWarnings().length).toBe(0);
 
-      component.goToConfirmation();
+      await component.goToConfirmation();
       expect(component.showWeightWarningModal()).toBe(false);
       expect(mockRouter.navigate).toHaveBeenCalledWith(['../graded-review'], {
         relativeTo: mockRoute,

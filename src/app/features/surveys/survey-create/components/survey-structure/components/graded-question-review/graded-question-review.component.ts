@@ -25,8 +25,13 @@ export class GradedQuestionReviewComponent {
 
   allQuestionsFlat = this.state.allQuestionsFlat;
   isLoaded = this.state.isLoaded;
+  loadError = this.state.loadError;
   domains = this.state.domains;
   weightingType = this.state.weightingType;
+
+  retryLoad() {
+    this.state.retryLoad();
+  }
 
   toggleNode(node: FormGroup) {
     this.state.toggleNode(node);
@@ -68,8 +73,11 @@ export class GradedQuestionReviewComponent {
     this.router.navigate(['../tree'], { relativeTo: this.route });
   }
 
-  confirmGradedAndNavigate() {
-    this.router.navigate(['/survey', 'edit', this.state.surveyId(), 'conditional-logic']);
+  async confirmGradedAndNavigate() {
+    const ok = await this.state.flushPendingChanges();
+    if (ok) {
+      this.router.navigate(['/survey', 'edit', this.state.surveyId(), 'conditional-logic']);
+    }
   }
 
   createBadge(level: number, index: number, pathIds: number[] = []): string {

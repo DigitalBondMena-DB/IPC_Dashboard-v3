@@ -1,6 +1,7 @@
 import { Injectable, inject, signal, effect } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { SurveyService } from '../../../services/survey.service';
+import { SurveyWizardDataService } from '../../../services/survey-wizard-data.service';
 import { MessageService } from 'primeng/api';
 
 export interface PreliminaryQuestion {
@@ -16,16 +17,20 @@ export interface PreliminaryQuestion {
 export class PreliminaryQuestionsStateService {
   private readonly route = inject(ActivatedRoute);
   private readonly surveyService = inject(SurveyService);
+  private readonly wizardData = inject(SurveyWizardDataService);
   private readonly messageService = inject(MessageService);
 
   readonly surveyId = signal<string | null>(null);
   readonly questionsList = signal<PreliminaryQuestion[]>([]);
   readonly isSubmitting = signal(false);
+  readonly isSyncing = signal(false);
+  readonly isInitialLoading = this.wizardData.isInitialLoading;
+  readonly loadError = this.wizardData.loadError;
+
+  private lastHydratedVersion = -1;
   private readonly lastSyncedPayload = signal<{
     preliminary_questions: Partial<PreliminaryQuestion>[];
   } | null>(null);
-
-  private readonly surveyResource = this.surveyService.getSurveyById(this.surveyId);
 
   constructor() {
     // Find the survey ID from parent routes
@@ -42,11 +47,14 @@ export class PreliminaryQuestionsStateService {
 
     if (foundId) {
       this.surveyId.set(foundId);
+      this.wizardData.setActiveSurveyId(foundId);
     }
 
     effect(() => {
-      const data = this.surveyResource.value();
-      if (data) {
+      const data = this.wizardData.surveyData();
+      const loadVersion = this.wizardData.serverLoadVersion();
+      if (data && this.lastHydratedVersion !== loadVersion) {
+        this.lastHydratedVersion = loadVersion;
         const rawQuestions = data.preliminary_questions || [];
         // Map data to include local IDs if missing, so we can track them
         const mappedQuestions = rawQuestions.map((q) => ({
@@ -57,6 +65,10 @@ export class PreliminaryQuestionsStateService {
         this.lastSyncedPayload.set(this.buildPayload(mappedQuestions));
       }
     });
+  }
+
+  retryLoad(): void {
+    this.wizardData.retryLoad();
   }
 
   private buildPayload(questions: PreliminaryQuestion[]): {
@@ -97,10 +109,17 @@ export class PreliminaryQuestionsStateService {
     if (!this.surveyId()) return;
 
     const payload = this.buildPayload(this.questionsList());
+    this.isSyncing.set(true);
+    this.wizardData.beginSave();
 
     this.surveyService.updateSurvey(this.surveyId()!, payload).subscribe({
       next: () => {
         this.lastSyncedPayload.set(payload);
+        this.wizardData.patchPreliminaryQuestions(
+          this.questionsList() as unknown as Record<string, unknown>[],
+        );
+        this.wizardData.endSave(true);
+        this.isSyncing.set(false);
         this.messageService.add({
           severity: 'success',
           summary: 'Success',
@@ -108,6 +127,8 @@ export class PreliminaryQuestionsStateService {
         });
       },
       error: (err) => {
+        this.wizardData.endSave(false);
+        this.isSyncing.set(false);
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -125,8 +146,6 @@ export class PreliminaryQuestionsStateService {
 
   updateQuestion(id: string, updatedData: Omit<PreliminaryQuestion, 'id'>) {
     this.questionsList.update((list) => list.map((q) => (q.id == id ? { ...updatedData, id } : q)));
-    console.log(this.questionsList());
-
     this.syncWithBackend('Question updated successfully');
   }
 
@@ -136,9 +155,6 @@ export class PreliminaryQuestionsStateService {
   }
 
   getQuestionById(id: string): PreliminaryQuestion | undefined {
-    console.log(this.questionsList());
-    console.log(this.questionsList().find((q) => q.id == id));
-
     return this.questionsList().find((q) => q.id == id);
   }
 
@@ -159,11 +175,16 @@ export class PreliminaryQuestionsStateService {
     }
 
     this.isSubmitting.set(true);
+    this.wizardData.beginSave();
 
     return new Promise((resolve) => {
       this.surveyService.updateSurvey(this.surveyId()!, payload).subscribe({
         next: () => {
           this.lastSyncedPayload.set(payload);
+          this.wizardData.patchPreliminaryQuestions(
+            this.questionsList() as unknown as Record<string, unknown>[],
+          );
+          this.wizardData.endSave(true);
           this.messageService.add({
             severity: 'success',
             summary: 'Success',
@@ -173,6 +194,7 @@ export class PreliminaryQuestionsStateService {
           resolve(true);
         },
         error: (err) => {
+          this.wizardData.endSave(false);
           this.isSubmitting.set(false);
           this.messageService.add({
             severity: 'error',

@@ -53,7 +53,7 @@ export class ConditionalLogicComponent {
     }
 
     effect(() => {
-      const data = this.state.surveyResource?.value();
+      const data = this.state.activeSurveyData();
       if (data) {
         this.state.processSurveyData(data);
       }

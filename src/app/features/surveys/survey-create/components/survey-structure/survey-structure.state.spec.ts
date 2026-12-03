@@ -1,41 +1,31 @@
 import { TestBed } from '@angular/core/testing';
-import { provideZonelessChangeDetection, signal, WritableSignal } from '@angular/core';
+import { provideZonelessChangeDetection } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { HttpResourceRef } from '@angular/common/http';
-import { SurveyResponse, SurveyService } from '@features/surveys/services/survey.service';
+import { SurveyService } from '@features/surveys/services/survey.service';
+import { SurveyWizardDataService } from '@features/surveys/services/survey-wizard-data.service';
 import { SurveyStructureStateService } from './survey-structure.state';
 import { of, throwError } from 'rxjs';
 
 describe('SurveyStructureStateService', () => {
   let service: SurveyStructureStateService;
+  let wizardData: SurveyWizardDataService;
   let mockSurveyService: jasmine.SpyObj<SurveyService>;
   let mockMessageService: jasmine.SpyObj<MessageService>;
-  let surveyDataSignal: WritableSignal<SurveyResponse | undefined>;
-  let mockSurveyResource: {
-    value: WritableSignal<SurveyResponse | undefined>;
-    reload: jasmine.Spy;
-  };
 
   beforeEach(() => {
     jasmine.clock().install();
 
-    surveyDataSignal = signal<SurveyResponse | undefined>(undefined);
-    mockSurveyResource = {
-      value: surveyDataSignal,
-      reload: jasmine.createSpy('reload'),
-    };
-
     mockSurveyService = jasmine.createSpyObj('SurveyService', [
-      'getSurveyById',
+      'fetchSurveyById',
       'updateSurvey',
       'toggleDomainNa',
       'toggleAsksDepartment',
       'duplicateDomain',
     ]);
-    mockSurveyService.getSurveyById.and.returnValue(
-      mockSurveyResource as unknown as HttpResourceRef<SurveyResponse | undefined>,
+    mockSurveyService.fetchSurveyById.and.returnValue(
+      of({ id: 'survey-42', title: 'Test Survey', weighting_type: 'question_count', domains: [] }),
     );
     mockSurveyService.updateSurvey.and.returnValue(of({ data: { domains: [] } }));
     mockSurveyService.toggleDomainNa.and.returnValue(of({ message: 'Success' }));
@@ -56,6 +46,7 @@ describe('SurveyStructureStateService', () => {
       imports: [ReactiveFormsModule],
       providers: [
         provideZonelessChangeDetection(),
+        SurveyWizardDataService,
         SurveyStructureStateService,
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: SurveyService, useValue: mockSurveyService },
@@ -63,18 +54,20 @@ describe('SurveyStructureStateService', () => {
       ],
     });
 
+    wizardData = TestBed.inject(SurveyWizardDataService);
     service = TestBed.inject(SurveyStructureStateService);
   });
 
   afterEach(() => {
     service.ngOnDestroy();
+    wizardData.resetSession();
     jasmine.clock().uninstall();
   });
 
   describe('Initialization & Structure Creation', () => {
     it('should initialize with surveyId from route', () => {
       expect(service.surveyId()).toBe('survey-42');
-      expect(mockSurveyService.getSurveyById).toHaveBeenCalledWith('survey-42');
+      expect(mockSurveyService.fetchSurveyById).toHaveBeenCalledWith('survey-42');
     });
 
     it('should create an empty domain with default title via addDomain', () => {
@@ -465,7 +458,11 @@ describe('SurveyStructureStateService', () => {
       ];
       service.patchDomains(mockDomains);
 
-      const payload = service.collectDomains(service.domains);
+      const payload = service.collectDomains(service.domains) as {
+        id?: number;
+        allow_na?: boolean;
+        sub_domains: { allow_na?: boolean }[];
+      }[];
 
       expect(payload.length).toBe(1);
       expect(payload[0].id).toBe(500);
@@ -739,7 +736,7 @@ describe('SurveyStructureStateService', () => {
 
   describe('Manual Weighting Remaining & Validation', () => {
     it('should calculate remaining weight per level and revert to last valid weight on blur when limit exceeded', () => {
-      service.weightingType.set('manual');
+      wizardData.patchSurveyFields({ weighting_type: 'manual' });
       service.patchDomains([
         {
           id: 1,
@@ -784,6 +781,35 @@ describe('SurveyStructureStateService', () => {
       service.onNodeBlur(sub1);
       expect(sub1.get('weight')?.value).toBe(60);
       expect(d2.get('weight')?.value).toBe(30);
+    });
+  });
+
+  describe('Pending Sync Flushing on Step Navigation', () => {
+    it('should flush pending debounced allow_na and asks_department toggles before leaving step', async () => {
+      mockSurveyService.toggleAsksDepartment.and.returnValue(of({ message: 'Success' }));
+      service.patchDomains([
+        {
+          id: 901,
+          title: 'Flush Domain',
+          allow_na: false,
+          asks_department: false,
+          sub_domains: [],
+        },
+      ]);
+
+      const domain = service.domains.at(0) as FormGroup;
+      service.toggleDomainNa(domain, true);
+      service.toggleAsksDepartment(domain, true);
+
+      // Before 350ms timer elapses, requests have not fired yet
+      expect(mockSurveyService.toggleDomainNa).not.toHaveBeenCalled();
+      expect(mockSurveyService.toggleAsksDepartment).not.toHaveBeenCalled();
+
+      const ok = await wizardData.flushPendingChanges();
+
+      expect(ok).toBe(true);
+      expect(mockSurveyService.toggleDomainNa).toHaveBeenCalledWith(901);
+      expect(mockSurveyService.toggleAsksDepartment).toHaveBeenCalledWith(901);
     });
   });
 });
