@@ -6,7 +6,7 @@ import {
   signal,
   effect,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { BPageHeaderComponent } from '@shared/components/b-page-header/b-page-header.component';
 import { BFormBuilderComponent } from '@shared/components/b-form-builder/b-form-builder.component';
@@ -18,7 +18,7 @@ import { BaseIdComponent } from '@shared/base/base-id-component';
 
 @Component({
   selector: 'app-entity-id',
-  imports: [CommonModule, BPageHeaderComponent, BFormBuilderComponent],
+  imports: [BPageHeaderComponent, BFormBuilderComponent],
   templateUrl: './entity-id.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

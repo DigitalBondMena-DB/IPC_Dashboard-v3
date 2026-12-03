@@ -1,12 +1,12 @@
 import { Component, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { LucideAngularModule, Check, Loader2, AlertCircle } from 'lucide-angular';
 import { WizardSyncStatus } from '../../../services/survey-wizard-data.service';
 
 @Component({
   selector: 'app-survey-steps',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [LucideAngularModule],
   template: `
     <div class="flex items-center justify-between gap-4 w-full pb-2 mx-auto px-4">
       <div class="flex items-center justify-between flex-1 overflow-x-auto custom-scrollbar">

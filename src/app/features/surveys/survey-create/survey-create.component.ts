@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterOutlet, Router, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -14,12 +14,11 @@ import { MessageService } from 'primeng/api';
   selector: 'app-survey-create',
   standalone: true,
   imports: [
-    CommonModule,
     RouterOutlet,
     SurveyStepsComponent,
     LucideAngularModule,
-    BPageHeaderComponent,
-  ],
+    BPageHeaderComponent
+],
   template: `
     <div class="h-full flex flex-col">
       <div class="bg-white">

@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { LucideAngularModule, Plus, FileText, ListChecks, Pencil, Trash2 } from 'lucide-angular';
 import { PreliminaryQuestionsStateService } from '../../preliminary-questions.state';
@@ -7,7 +7,7 @@ import { PreliminaryQuestionsStateService } from '../../preliminary-questions.st
 @Component({
   selector: 'app-preliminary-questions-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, LucideAngularModule],
+  imports: [RouterModule, LucideAngularModule],
   templateUrl: './preliminary-questions-list.component.html',
 })
 export class PreliminaryQuestionsListComponent {

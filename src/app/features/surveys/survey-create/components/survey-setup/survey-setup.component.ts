@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, ActivatedRoute } from '@angular/router';
 import { BFormBuilderComponent } from '@/shared/components/b-form-builder/b-form-builder.component';
 import { SurveyService } from '../../../services/survey.service';
@@ -15,7 +15,7 @@ import { SurveyWizardDataService } from '../../../services/survey-wizard-data.se
 @Component({
   selector: 'app-survey-setup',
   standalone: true,
-  imports: [CommonModule, BFormBuilderComponent, LucideAngularModule],
+  imports: [BFormBuilderComponent, LucideAngularModule],
   template: `
     <div class="mt-6 bg-white py-6 px-4 border border-[#E1E7EF] rounded-xl">
       <div class="flex items-center gap-3 mb-6">

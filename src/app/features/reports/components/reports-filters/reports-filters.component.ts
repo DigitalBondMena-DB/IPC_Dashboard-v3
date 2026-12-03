@@ -7,7 +7,7 @@ import {
   effect,
   OnInit,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EntityManagementService } from '@/features/entity-management/services/entity-management.service';
@@ -21,13 +21,12 @@ import { BDateRangePickerComponent } from '@/shared/components/b-date-range-pick
   selector: 'app-reports-filters',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     ReactiveFormsModule,
     BSelectComponent,
     BMultiSelectComponent,
-    BDateRangePickerComponent,
-  ],
+    BDateRangePickerComponent
+],
   template: `
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-50 flex flex-col gap-6 h-fit">
       <h3 class="text-lg font-bold text-[#202224]">Filter</h3>

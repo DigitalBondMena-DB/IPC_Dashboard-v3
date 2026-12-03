@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { LucideAngularModule, ChevronRight, ChevronDown } from 'lucide-angular';
 import { SurveyDomain } from '@/features/surveys/models/survey-overview.interface';
 import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'primeng/accordion';
@@ -8,13 +8,12 @@ import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'pr
   selector: 'app-structure-preview',
   standalone: true,
   imports: [
-    CommonModule,
     Accordion,
     AccordionPanel,
     AccordionHeader,
     AccordionContent,
-    LucideAngularModule,
-  ],
+    LucideAngularModule
+],
   templateUrl: './structure-preview.component.html',
   styles: [
     `

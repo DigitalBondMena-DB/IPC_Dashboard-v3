@@ -7,7 +7,7 @@ import {
   effect,
 } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { IFormField } from '@shared/models/form-field.model';
 import { BInputComponent } from '../b-input/b-input.component';
 import { BSelectComponent } from '../b-select/b-select.component';
@@ -21,14 +21,13 @@ import { computed } from '@angular/core';
   selector: 'app-b-form-builder',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     BInputComponent,
     BSelectComponent,
     BCheckboxComponent,
     BMultiSelectComponent,
-    BImageUploadComponent,
-  ],
+    BImageUploadComponent
+],
   templateUrl: './b-form-builder.component.html',
   styleUrl: './b-form-builder.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

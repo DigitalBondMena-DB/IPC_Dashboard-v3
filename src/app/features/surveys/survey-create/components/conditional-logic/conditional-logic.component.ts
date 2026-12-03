@@ -5,7 +5,7 @@ import {
   effect,
   computed,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, RouterModule } from '@angular/router';
 import { LucideAngularModule, GitFork, Plus } from 'lucide-angular';
@@ -17,7 +17,7 @@ import { filter, map, startWith } from 'rxjs';
 @Component({
   selector: 'app-conditional-logic',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, RouterModule, ReactiveFormsModule],
+  imports: [LucideAngularModule, RouterModule, ReactiveFormsModule],
   templateUrl: './conditional-logic.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConditionalLogicStateService],

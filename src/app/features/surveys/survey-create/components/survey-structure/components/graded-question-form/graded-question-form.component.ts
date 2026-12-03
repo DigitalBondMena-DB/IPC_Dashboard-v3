@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormsModule, FormGroup } from '@angular/forms';
 import { TreeSelectModule } from 'primeng/treeselect';
@@ -12,13 +12,12 @@ import { MessageService } from 'primeng/api';
   selector: 'app-graded-question-form',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     FormsModule,
     TreeSelectModule,
     BInputComponent,
-    LucideAngularModule,
-  ],
+    LucideAngularModule
+],
   templateUrl: './graded-question-form.component.html',
   styleUrl: '../../survey-structure.component.css',
 })

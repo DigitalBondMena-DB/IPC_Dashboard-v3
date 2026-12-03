@@ -9,7 +9,7 @@ import {
   OnInit,
   OnDestroy,
 } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   LucideAngularModule,
   Bell,
@@ -25,7 +25,7 @@ import { Router } from '@angular/router';
 @Component({
   selector: 'app-b-notification',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [LucideAngularModule],
   templateUrl: './b-notification.component.html',
   styleUrl: './b-notification.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

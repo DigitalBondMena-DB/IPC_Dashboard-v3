@@ -13,7 +13,7 @@ import {
   NG_VALUE_ACCESSOR,
   ReactiveFormsModule,
 } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { BLableComponent } from '../b-lable/b-lable.component';
@@ -24,14 +24,13 @@ import { VisibilityTriggerDirective } from '@shared/directives/visibility-trigge
   selector: 'app-b-select',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     FormsModule,
     SelectModule,
     BLableComponent,
     TooltipModule,
-    VisibilityTriggerDirective,
-  ],
+    VisibilityTriggerDirective
+],
   templateUrl: './b-select.component.html',
   styleUrl: './b-select.component.css',
   providers: [

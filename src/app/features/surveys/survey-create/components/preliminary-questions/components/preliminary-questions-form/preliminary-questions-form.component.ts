@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   FormBuilder,
@@ -24,15 +24,14 @@ import {
   selector: 'app-preliminary-questions-form',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     FormsModule,
     LucideAngularModule,
     EditorModule,
     SelectModule,
     BInputComponent,
-    BSelectComponent,
-  ],
+    BSelectComponent
+],
   templateUrl: './preliminary-questions-form.component.html',
   styles: [
     `

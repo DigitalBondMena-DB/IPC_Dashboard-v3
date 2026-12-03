@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ArrowLeft, FileQuestionMark, House, LogIn, LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '@/core/services/auth.service';
@@ -10,7 +10,7 @@ import { ReportsLayoutComponent } from '@/features/reports/layout/reports-layout
 @Component({
   selector: 'app-not-found',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule],
   templateUrl: './not-found.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

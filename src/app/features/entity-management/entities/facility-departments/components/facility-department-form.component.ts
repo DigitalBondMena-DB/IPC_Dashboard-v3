@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed, ViewChild, effect } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+
 import { BPageHeaderComponent } from '@shared/components/b-page-header/b-page-header.component';
 import { BFormBuilderComponent } from '@shared/components/b-form-builder/b-form-builder.component';
 import { HttpService } from '@/core/services/http.service';
@@ -16,7 +16,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 @Component({
   selector: 'app-facility-department-form',
   standalone: true,
-  imports: [CommonModule, BFormBuilderComponent, BPageHeaderComponent],
+  imports: [BFormBuilderComponent, BPageHeaderComponent],
   template: `
     <app-b-page-header [title]="title()" [showCreateButton]="false" />
 

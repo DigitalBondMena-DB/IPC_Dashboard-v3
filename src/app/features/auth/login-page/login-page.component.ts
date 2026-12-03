@@ -2,7 +2,7 @@ import { Component, signal, inject } from '@angular/core';
 import { LucideAngularModule, Mail, EyeOff, Eye, Loader2 } from 'lucide-angular';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { BCheckboxComponent } from '@shared/components/b-checkbox/b-checkbox.component';
-import { CommonModule } from '@angular/common';
+
 import { BInputComponent } from '@shared/components/b-input/b-input.component';
 import { LoginService } from '../services/login.service';
 import { ILoginData } from '../interfaces/auth';
@@ -12,12 +12,11 @@ import { finalize } from 'rxjs';
 @Component({
   selector: 'app-login-page',
   imports: [
-    CommonModule,
     LucideAngularModule,
     ReactiveFormsModule,
     BInputComponent,
-    BCheckboxComponent,
-  ],
+    BCheckboxComponent
+],
   templateUrl: './login-page.component.html',
   styleUrl: './login-page.component.css',
 })

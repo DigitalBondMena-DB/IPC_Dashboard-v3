@@ -1,5 +1,5 @@
 import { Component, inject, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { SurveyService } from '../../../services/survey.service';
 import { OverviewHeaderComponent } from './components/overview-header/overview-header.component';
@@ -12,13 +12,12 @@ import { LucideAngularModule, Loader2, AlertCircle, Check } from 'lucide-angular
   selector: 'app-survey-overview',
   standalone: true,
   imports: [
-    CommonModule,
     OverviewHeaderComponent,
     StructurePreviewComponent,
     HighRiskSummaryComponent,
     LogicSummaryComponent,
-    LucideAngularModule,
-  ],
+    LucideAngularModule
+],
   templateUrl: './survey-overview.component.html',
 })
 export class SurveyOverviewComponent {

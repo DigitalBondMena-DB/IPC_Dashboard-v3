@@ -11,14 +11,14 @@ import { BDataTableComponent } from '@/shared/components/b-data-table/b-data-tab
 import { BPageHeaderComponent } from '@/shared/components/b-page-header/b-page-header.component';
 import { SurveyService } from '../services/survey.service';
 import { ITableColumn } from '@/shared/models/table.model';
-import { CommonModule } from '@angular/common';
+
 import { LocaleService, LOCALE_CONFIG } from 'ngx-daterangepicker-material';
 import { MessageService } from 'primeng/api';
 
 @Component({
   selector: 'app-surveys-list',
   standalone: true,
-  imports: [CommonModule, BDataTableComponent, BPageHeaderComponent],
+  imports: [BDataTableComponent, BPageHeaderComponent],
   templateUrl: './surveys-list.component.html',
   styleUrl: './surveys-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,7 +7,7 @@ import {
   effect,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+
 import { BPageHeaderComponent } from '@shared/components/b-page-header/b-page-header.component';
 import { BFormBuilderComponent } from '@shared/components/b-form-builder/b-form-builder.component';
 import { UserManagementService } from '../services/user-management.service';
@@ -19,7 +19,7 @@ import { BaseIdComponent } from '@shared/base/base-id-component';
 @Component({
   selector: 'app-user-id',
   standalone: true,
-  imports: [CommonModule, BPageHeaderComponent, BFormBuilderComponent],
+  imports: [BPageHeaderComponent, BFormBuilderComponent],
   template: `
     <app-b-page-header [title]="title()" [showCreateButton]="false" />
     <div class="px-layout-x pt-2.5">

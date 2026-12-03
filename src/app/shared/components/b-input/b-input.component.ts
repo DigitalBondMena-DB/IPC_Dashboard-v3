@@ -1,12 +1,12 @@
 import { Component, input, signal, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { LucideAngularModule, Eye, EyeOff } from 'lucide-angular';
-import { CommonModule } from '@angular/common';
+
 import { BLableComponent } from '../b-lable/b-lable.component';
 
 @Component({
   selector: 'app-b-input',
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule, BLableComponent],
+  imports: [ReactiveFormsModule, LucideAngularModule, BLableComponent],
   templateUrl: './b-input.component.html',
   providers: [
     {

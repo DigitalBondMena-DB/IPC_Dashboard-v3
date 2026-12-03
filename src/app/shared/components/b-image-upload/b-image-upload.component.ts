@@ -8,7 +8,7 @@ import {
   ElementRef,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { BLableComponent } from '../b-lable/b-lable.component';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
@@ -17,7 +17,7 @@ import { LucideAngularModule, Upload, X, Image as ImageIcon } from 'lucide-angul
 @Component({
   selector: 'app-b-image-upload',
   standalone: true,
-  imports: [CommonModule, BLableComponent, ButtonModule, TooltipModule, LucideAngularModule],
+  imports: [BLableComponent, ButtonModule, TooltipModule, LucideAngularModule],
   templateUrl: './b-image-upload.component.html',
   styleUrl: './b-image-upload.component.css',
   providers: [

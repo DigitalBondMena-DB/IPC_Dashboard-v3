@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReportsService } from '../../services/reports.service';
 import { BDataTableComponent } from '@/shared/components/b-data-table/b-data-table.component';
@@ -12,7 +12,7 @@ import { ReportsFiltersComponent } from '../../components/reports-filters/report
 @Component({
   selector: 'app-filter-results',
   standalone: true,
-  imports: [CommonModule, BDataTableComponent, BPageHeaderComponent, ReportsFiltersComponent],
+  imports: [BDataTableComponent, BPageHeaderComponent, ReportsFiltersComponent],
   template: `
     <div class="flex flex-col gap-6">
       <app-b-page-header

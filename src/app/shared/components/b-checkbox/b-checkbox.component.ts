@@ -1,12 +1,12 @@
 import { Component, input, signal, forwardRef, ChangeDetectionStrategy, output } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideAngularModule, Check } from 'lucide-angular';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
   selector: 'app-b-checkbox',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [LucideAngularModule],
   template: `
     <div
       class="flex items-center gap-2 mt-3.5 cursor-pointer"

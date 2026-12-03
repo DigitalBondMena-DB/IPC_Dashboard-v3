@@ -1,5 +1,5 @@
 import { Component, inject, computed, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormGroup, FormsModule } from '@angular/forms';
 import { LucideAngularModule, Edit2, Trash2, Check, Plus } from 'lucide-angular';
@@ -20,15 +20,14 @@ import { MessageService } from 'primeng/api';
   selector: 'app-logic-form',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     FormsModule,
     LucideAngularModule,
     TreeSelectModule,
     RadioButtonModule,
     BSelectComponent,
-    BCheckboxComponent,
-  ],
+    BCheckboxComponent
+],
   templateUrl: './logic-form.component.html',
   styles: [
     `
