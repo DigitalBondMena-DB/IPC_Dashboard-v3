@@ -51,6 +51,7 @@ export class SurveySetupComponent extends BaseIdComponent {
   readonly settingsIcon = Settings;
 
   id = signal<string | null>(this.route.parent?.snapshot.paramMap.get('id') || null);
+  private readonly initialSurveyData = signal<Record<string, unknown> | null>(null);
 
   // Resource for loading existing survey data
   surveyResource = this.id() ? this.surveyService.getSurveyById(this.id()!) : null;
@@ -97,7 +98,9 @@ export class SurveySetupComponent extends BaseIdComponent {
     effect(() => {
       const data = this.surveyResource?.value();
       if (data) {
-        this.formValues.set(this.transformResponse(data));
+        const transformed = this.transformResponse(data);
+        this.formValues.set(transformed);
+        this.initialSurveyData.set(transformed);
       }
     });
   }
@@ -123,17 +126,13 @@ export class SurveySetupComponent extends BaseIdComponent {
   }
 
   onSubmit(data: Record<string, unknown>) {
-    this.isSubmitting.set(true);
-    const payload = FormCascadeUtil.preparePayload(data, this.rawFields);
-
-    // Custom survey deadline handling
-    const rawDeadline = payload['deadline_hours'];
-    const deadlineHours = rawDeadline ? parseInt(String(rawDeadline), 10) : 0;
-    if (deadlineHours > 0) {
-      payload['deadline_hours'] = deadlineHours;
-    } else {
-      delete payload['deadline_hours'];
+    if (this.id() && !this.hasFormChanges(data)) {
+      this.router.navigate(['/survey/edit', this.id(), 'preliminary-questions']);
+      return;
     }
+
+    this.isSubmitting.set(true);
+    const payload = this.buildPayload(data);
 
     const obs = this.id()
       ? this.surveyService.updateSurvey(this.id()!, payload)
@@ -154,6 +153,57 @@ export class SurveySetupComponent extends BaseIdComponent {
           detail: err.error?.message || 'Failed to save',
         });
       },
+    });
+  }
+
+  private buildPayload(data: Record<string, unknown>): Record<string, unknown> {
+    const payload = FormCascadeUtil.preparePayload(data, this.rawFields);
+
+    // Custom survey deadline handling
+    const rawDeadline = payload['deadline_hours'];
+    const deadlineHours = rawDeadline ? parseInt(String(rawDeadline), 10) : 0;
+    if (deadlineHours > 0) {
+      payload['deadline_hours'] = deadlineHours;
+    } else {
+      delete payload['deadline_hours'];
+    }
+
+    return payload;
+  }
+
+  private hasFormChanges(submittedData: Record<string, unknown>): boolean {
+    const initial = this.initialSurveyData();
+    if (!initial) return true;
+
+    const initialSubset: Record<string, unknown> = {};
+    for (const key of Object.keys(submittedData)) {
+      initialSubset[key] = initial[key];
+    }
+
+    const initialPayload = this.buildPayload(initialSubset);
+    const currentPayload = this.buildPayload(submittedData);
+
+    return !this.arePayloadsEqual(initialPayload, currentPayload);
+  }
+
+  private arePayloadsEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    if (keysA.length !== keysB.length) return false;
+
+    return keysA.every((key) => {
+      if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+      const valA = a[key];
+      const valB = b[key];
+
+      if (Array.isArray(valA) && Array.isArray(valB)) {
+        if (valA.length !== valB.length) return false;
+        const sortedA = [...valA].sort();
+        const sortedB = [...valB].sort();
+        return sortedA.every((item, index) => item === sortedB[index]);
+      }
+
+      return valA === valB;
     });
   }
 
