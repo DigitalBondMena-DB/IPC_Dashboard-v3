@@ -37,7 +37,7 @@ export class BFormBuilderComponent {
   private readonly _AuthService = inject(AuthService);
 
   // Filter fields by role
-  filteredFields = computed(() => {
+  readonly filteredFields = computed(() => {
     const role = this._AuthService.role();
     return this.fields().filter((field) => {
       if (!field.roles || field.roles.length === 0) return true;
@@ -46,20 +46,20 @@ export class BFormBuilderComponent {
   });
 
   // Inputs
-  fields = input.required<IFormField[]>();
-  initialData = input<Record<string, unknown>>({});
-  submitLabel = input<string>('Save Changes');
-  cancelLabel = input<string>('Cancel');
-  loading = input<boolean>(false);
-  hideActions = input<boolean>(false);
-  groupValidators = input<ValidatorFn[]>([]);
+  readonly fields = input.required<IFormField[]>();
+  readonly initialData = input<Record<string, unknown>>({});
+  readonly submitLabel = input<string>('Save Changes');
+  readonly cancelLabel = input<string>('Cancel');
+  readonly loading = input<boolean>(false);
+  readonly hideActions = input<boolean>(false);
+  readonly groupValidators = input<ValidatorFn[]>([]);
 
   // Outputs
-  formSubmit = output<Record<string, unknown>>();
-  formCancel = output<void>();
-  searched = output<{ key: string; text: string }>();
-  scrollPagination = output<{ key: string; event: { last: number } }>();
-  valueChange = output<{ key: string; value: unknown }>();
+  readonly formSubmit = output<Record<string, unknown>>();
+  readonly formCancel = output<void>();
+  readonly searched = output<{ key: string; text: string }>();
+  readonly scrollPagination = output<{ key: string; event: { last: number } }>();
+  readonly valueChange = output<{ key: string; value: unknown }>();
 
   form!: FormGroup;
 

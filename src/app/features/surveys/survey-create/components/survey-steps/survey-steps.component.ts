@@ -108,12 +108,12 @@ export class SurveyStepsComponent {
   readonly loaderIcon = Loader2;
   readonly alertIcon = AlertCircle;
 
-  currentStep = input<number>(0);
-  syncStatus = input<WizardSyncStatus>('idle');
-  isRefreshing = input<boolean>(false);
-  disabled = input<boolean>(false);
-  isPreview = input<boolean>(false);
-  stepClick = output<number>();
+  readonly currentStep = input<number>(0);
+  readonly syncStatus = input<WizardSyncStatus>('idle');
+  readonly isRefreshing = input<boolean>(false);
+  readonly disabled = input<boolean>(false);
+  readonly isPreview = input<boolean>(false);
+  readonly stepClick = output<number>();
 
   steps = [
     { id: 1, label: 'Survey Setup' },

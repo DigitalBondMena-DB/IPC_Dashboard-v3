@@ -27,8 +27,8 @@ export class LoginPageComponent {
   readonly MailIcon = Mail;
   readonly EyeOffIcon = EyeOff;
   readonly EyeIcon = Eye;
-  error = signal<string | null>(null);
-  isLoading = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly isLoading = signal(false);
   loginForm: FormGroup = this.fb.group({
     identity: ['', [Validators.required, Validators.minLength(3)]],
     password: ['', [Validators.required, Validators.minLength(6)]],

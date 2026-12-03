@@ -42,18 +42,20 @@
       <!-- Filter Tabs -->
       <div class="mt-3 flex items-center gap-1.5 rounded-xl bg-gray-100/80 p-1">
         <button type="button" (click)="setFilter('all')"
-          class="flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-150" [class]="
-              activeFilter() === 'all'
+          [class]="
+              'flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-150 ' +
+              (activeFilter() === 'all'
                 ? 'bg-white text-black-400 shadow-xs'
-                : 'text-gray-600 hover:text-black-400'
+                : 'text-gray-600 hover:text-black-400')
             ">
           All ({{ notifications().length }})
         </button>
         <button type="button" (click)="setFilter('unread')"
-          class="flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-150" [class]="
-              activeFilter() === 'unread'
+          [class]="
+              'flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-150 ' +
+              (activeFilter() === 'unread'
                 ? 'bg-white text-black-400 shadow-xs'
-                : 'text-gray-600 hover:text-black-400'
+                : 'text-gray-600 hover:text-black-400')
             ">
           Unread ({{ listUnreadCount() }})
         </button>
@@ -81,10 +83,11 @@
         class="notification-item group relative flex w-full items-start gap-3.5 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-gray-50/90"
         [class.unread]="!notification.is_read">
         <!-- Leading Icon -->
-        <div class="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors" [class]="
-                  !notification.is_read
+        <div [class]="
+                  'mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors ' +
+                  (!notification.is_read
                     ? 'bg-primary-500/10 text-primary-500'
-                    : 'bg-gray-100 text-gray-500'
+                    : 'bg-gray-100 text-gray-500')
                 ">
           <lucide-angular [img]="bellIcon" [size]="18" />
         </div>
@@ -92,10 +95,11 @@
         <!-- Content -->
         <div class="min-w-0 flex-1">
           <div class="flex items-start justify-between gap-2">
-            <p class="text-sm leading-snug line-clamp-1" [class]="
-                      !notification.is_read
+            <p [class]="
+                      'text-sm leading-snug line-clamp-1 ' +
+                      (!notification.is_read
                         ? 'font-semibold text-black-400'
-                        : 'font-medium text-gray-700'
+                        : 'font-medium text-gray-700')
                     ">
               {{ notification.title }}
             </p>

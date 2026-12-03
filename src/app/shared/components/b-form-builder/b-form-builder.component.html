@@ -68,9 +68,9 @@
     }
     @if (!hideActions()) {
       <div
-        class="form-actions"
         [class]="
-          filteredFields().length % 2 === 0 ? 'col-span-full justify-center mt-10' : 'col-span-1 justify-end'
+          'form-actions ' +
+          (filteredFields().length % 2 === 0 ? 'col-span-full justify-center mt-10' : 'col-span-1 justify-end')
         "
       >
         <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="loading()">

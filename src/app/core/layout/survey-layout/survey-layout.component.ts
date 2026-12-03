@@ -30,5 +30,5 @@ import { MAIN_MENU_ITEMS } from '@/shared/models/navigation.constants';
   styles: [],
 })
 export class SurveyLayoutComponent {
-  menuItems = signal(MAIN_MENU_ITEMS);
+  readonly menuItems = signal(MAIN_MENU_ITEMS);
 }

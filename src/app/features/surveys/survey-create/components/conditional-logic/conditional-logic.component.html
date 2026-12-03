@@ -6,7 +6,7 @@
     <div class="flex items-start justify-between mb-8">
       <div class="flex items-start gap-4">
         <div class="p-3 bg-blue-50 text-blue-500 rounded-lg">
-          <lucide-angular [img]="GitForkIcon" class="w-6 h-6"></lucide-angular>
+          <lucide-angular [img]="GitForkIcon" class="w-6 h-6" />
         </div>
         <div>
           <h2 class="text-xl font-semibold text-gray-900">Conditional Logic</h2>
@@ -20,13 +20,13 @@
           class="flex items-center gap-2 bg-primary-500 text-white px-6 py-2.5 rounded-xl hover:bg-primary-600 transition-all font-medium text-sm shadow-sm active:scale-95"
           (click)="onAddLogic()"
         >
-          <lucide-angular [img]="PlusIcon" class="w-4 h-4"></lucide-angular>
+          <lucide-angular [img]="PlusIcon" class="w-4 h-4" />
           Add Conditional Logic
         </button>
       }
     </div>
 
     <!-- Sub-routes content (Review or Form) -->
-    <router-outlet></router-outlet>
+    <router-outlet />
   </div>
 </div>

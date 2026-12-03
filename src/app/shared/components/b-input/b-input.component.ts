@@ -18,23 +18,23 @@ import { BLableComponent } from '../b-lable/b-lable.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BInputComponent implements ControlValueAccessor {
-  id = input<string>('');
-  subLable = input<string>('');
-  class = input<string>('');
-  label = input<string>('');
-  placeholder = input<string>('');
-  type = input<'text' | 'password' | 'email' | 'number'>('text');
-  icon = input<typeof Eye>();
-  eyeIcon = input<typeof Eye>(Eye);
-  eyeOffIcon = input<typeof EyeOff>(EyeOff);
-  errorMessage = input<string | null>(null);
-  options = input<{ label: string | null; value: unknown }[]>([]);
+  readonly id = input<string>('');
+  readonly subLable = input<string>('');
+  readonly class = input<string>('');
+  readonly label = input<string>('');
+  readonly placeholder = input<string>('');
+  readonly type = input<'text' | 'password' | 'email' | 'number'>('text');
+  readonly icon = input<typeof Eye>();
+  readonly eyeIcon = input<typeof Eye>(Eye);
+  readonly eyeOffIcon = input<typeof EyeOff>(EyeOff);
+  readonly errorMessage = input<string | null>(null);
+  readonly options = input<{ label: string | null; value: unknown }[]>([]);
 
-  value = signal<string>('');
-  disabled = signal<boolean>(false);
-  showPassword = signal<boolean>(false);
+  readonly value = signal<string>('');
+  readonly disabled = signal<boolean>(false);
+  readonly showPassword = signal<boolean>(false);
 
-  hasError = input<boolean>(false);
+  readonly hasError = input<boolean>(false);
 
   onChange: (value: string) => void = () => undefined;
   onTouched: () => void = () => undefined;

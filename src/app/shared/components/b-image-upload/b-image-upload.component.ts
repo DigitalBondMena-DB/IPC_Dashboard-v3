@@ -4,7 +4,7 @@ import {
   signal,
   forwardRef,
   ChangeDetectionStrategy,
-  ViewChild,
+  viewChild,
   ElementRef,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -30,20 +30,20 @@ import { LucideAngularModule, Upload, X, Image as ImageIcon } from 'lucide-angul
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BImageUploadComponent implements ControlValueAccessor {
-  @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
+  readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
-  id = input<string>('');
-  label = input<string>('');
-  subLable = input<string>('');
-  placeholder = input<string>('Select an image');
-  maxSize = input<number>(2 * 1024 * 1024); // 2MB default
-  hasError = input<boolean>(false);
-  errorMessage = input<string | null>(null);
+  readonly id = input<string>('');
+  readonly label = input<string>('');
+  readonly subLable = input<string>('');
+  readonly placeholder = input<string>('Select an image');
+  readonly maxSize = input<number>(2 * 1024 * 1024); // 2MB default
+  readonly hasError = input<boolean>(false);
+  readonly errorMessage = input<string | null>(null);
 
-  previewUrl = signal<string | null>(null);
-  selectedFile = signal<File | null>(null);
-  error = signal<string | null>(null);
-  disabled = signal<boolean>(false);
+  readonly previewUrl = signal<string | null>(null);
+  readonly selectedFile = signal<File | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly disabled = signal<boolean>(false);
 
   // Lucide Icons
   icons = {
@@ -106,8 +106,9 @@ export class BImageUploadComponent implements ControlValueAccessor {
     this.error.set(null);
     this.onChange(null);
     this.onTouched();
-    if (this.fileInput) {
-      this.fileInput.nativeElement.value = '';
+    const inputEl = this.fileInput();
+    if (inputEl) {
+      inputEl.nativeElement.value = '';
     }
   }
 
@@ -115,7 +116,7 @@ export class BImageUploadComponent implements ControlValueAccessor {
   triggerUpload(event: Event): void {
     event.stopPropagation();
     if (!this.disabled()) {
-      this.fileInput.nativeElement.click();
+      this.fileInput()?.nativeElement.click();
     }
   }
 

@@ -34,7 +34,7 @@ export abstract class BaseIdComponent {
   readonly isSubmitting = signal(false);
 
   // Relational data management (shared state)
-  protected depsState = signal<
+  protected readonly depsState = signal<
     Record<
       string,
       {

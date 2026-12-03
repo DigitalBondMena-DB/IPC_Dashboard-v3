@@ -25,8 +25,8 @@ export interface UnreadCountResponse {
   providedIn: 'root',
 })
 export class NotificationsService {
-  notifications = signal<Notification[]>([]);
-  unreadCount = signal<number>(0);
+  readonly notifications = signal<Notification[]>([]);
+  readonly unreadCount = signal<number>(0);
   private http = inject(HttpClient);
 
   getNotifications(): Observable<NotificationsResponse> {

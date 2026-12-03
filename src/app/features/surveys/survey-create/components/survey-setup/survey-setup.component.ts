@@ -35,17 +35,17 @@ import { SurveyWizardDataService } from '../../../services/survey-wizard-data.se
           aria-label="Loading survey setup"
         >
           @for (field of fields(); track field.key) {
-            <div [class]="field.colSpan || 'col-span-1'" class="space-y-2">
+            <div [class]="(field.colSpan || 'col-span-1') + ' space-y-2'">
               <div class="h-4 w-28 bg-gray-200 rounded"></div>
               <div class="h-11 w-full bg-gray-100 rounded-xl border border-gray-200"></div>
             </div>
           }
           <div
-            class="flex gap-4"
             [class]="
-              fields().length % 2 === 0
+              'flex gap-4 ' +
+              (fields().length % 2 === 0
                 ? 'col-span-full justify-center mt-10'
-                : 'col-span-1 justify-end'
+                : 'col-span-1 justify-end')
             "
           >
             <div class="h-12 w-32 bg-gray-100 rounded-xl border border-gray-200"></div>
@@ -105,7 +105,7 @@ export class SurveySetupComponent extends BaseIdComponent {
   readonly settingsIcon = Settings;
   readonly isPreview = this.wizardData.isPreviewMode;
 
-  id = signal<string | null>(this.route.parent?.snapshot.paramMap.get('id') || null);
+  readonly id = signal<string | null>(this.route.parent?.snapshot.paramMap.get('id') || null);
   private readonly initialSurveyData = signal<Record<string, unknown> | null>(null);
   private lastHydratedVersion = -1;
 
@@ -189,7 +189,7 @@ export class SurveySetupComponent extends BaseIdComponent {
     return transformed;
   }
 
-  fields = computed(() => {
+  readonly fields = computed(() => {
     const augmented = this.getAugmentedFields(this.rawFields, !!this.id());
     if (!this.isPreview()) {
       return augmented;

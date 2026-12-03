@@ -1,6 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 
-import { RouterModule, Router, ActivatedRoute } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { SurveyStructureStateService } from './survey-structure.state';
 
 @Component({
@@ -8,14 +8,13 @@ import { SurveyStructureStateService } from './survey-structure.state';
   standalone: true,
   imports: [RouterModule],
   template: `
-    <router-outlet></router-outlet>
+    <router-outlet />
   `,
   providers: [SurveyStructureStateService]
 })
 export class SurveyStructureComponent implements OnInit {
   private readonly state = inject(SurveyStructureStateService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
 
   ngOnInit() {
     if (!this.state.surveyId()) {

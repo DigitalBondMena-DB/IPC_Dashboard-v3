@@ -26,29 +26,29 @@ export type TableRow = Record<string, unknown>;
 })
 export class BDataTableComponent {
   // Inputs
-  columns = input.required<ITableColumn[]>();
-  data = input<TableRow[]>([]);
-  totalRecords = input(0);
-  rows = input(10);
-  loading = input(false);
-  hasError = input<boolean>(false);
-  page = input(1);
-  showPagination = input(true);
-  ignoreCanBeEdited = input(false);
-  ignoreCanBeEditedForToggle = input(false);
+  readonly columns = input.required<ITableColumn[]>();
+  readonly data = input<TableRow[]>([]);
+  readonly totalRecords = input(0);
+  readonly rows = input(10);
+  readonly loading = input(false);
+  readonly hasError = input<boolean>(false);
+  readonly page = input(1);
+  readonly showPagination = input(true);
+  readonly ignoreCanBeEdited = input(false);
+  readonly ignoreCanBeEditedForToggle = input(false);
   // Outputs
-  pageChange = output<number>();
-  sortChange = output<{ field: string; direction: 'asc' | 'desc' }>();
-  rowsChange = output<number>();
-  retryLoad = output<void>();
-  toggleChange = output<{ item: TableRow; field: string; value: boolean }>();
-  editClick = output<TableRow>();
-  duplicateClick = output<TableRow>();
-  viewClick = output<TableRow>();
+  readonly pageChange = output<number>();
+  readonly sortChange = output<{ field: string; direction: 'asc' | 'desc' }>();
+  readonly rowsChange = output<number>();
+  readonly retryLoad = output<void>();
+  readonly toggleChange = output<{ item: TableRow; field: string; value: boolean }>();
+  readonly editClick = output<TableRow>();
+  readonly duplicateClick = output<TableRow>();
+  readonly viewClick = output<TableRow>();
 
   // Local state
-  currentSortField = signal('');
-  currentSortDir = signal<'asc' | 'desc'>('asc');
+  readonly currentSortField = signal('');
+  readonly currentSortDir = signal<'asc' | 'desc'>('asc');
 
   // Icons
   readonly arrowUpDownIcon = ArrowUpDown;
@@ -62,7 +62,7 @@ export class BDataTableComponent {
   readonly eyeIcon = Eye;
 
   // Row sizes
-  dynamicRowOptions = computed(() => {
+  readonly dynamicRowOptions = computed(() => {
     const total = this.totalRecords();
     const options = [
       { label: '10', value: 10 },
@@ -88,11 +88,11 @@ export class BDataTableComponent {
   readonly skeletonRows = Array(8).fill(0);
 
   // Computed
-  lastPage = computed(() => Math.ceil(this.totalRecords() / this.rows()) || 1);
-  startRecord = computed(() => (this.page() - 1) * this.rows() + 1);
-  endRecord = computed(() => Math.min(this.page() * this.rows(), this.totalRecords()));
+  readonly lastPage = computed(() => Math.ceil(this.totalRecords() / this.rows()) || 1);
+  readonly startRecord = computed(() => (this.page() - 1) * this.rows() + 1);
+  readonly endRecord = computed(() => Math.min(this.page() * this.rows(), this.totalRecords()));
 
-  visiblePages = computed(() => {
+  readonly visiblePages = computed(() => {
     const current = this.page();
     const last = this.lastPage();
     const pages: (number | '...')[] = [];

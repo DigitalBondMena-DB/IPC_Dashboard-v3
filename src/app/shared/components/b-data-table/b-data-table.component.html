@@ -43,7 +43,7 @@
         <tr>
           @for (col of columns(); track col.field) {
           <th [class.sortable]="col.sortable" (click)="onSort(col)">
-            <div class="th-content capitalize" [class]="col?.customClass">
+            <div [class]="'th-content capitalize ' + (col?.customClass || '')">
               {{ col.header }}
               @if (getSortIcon(col); as icon) {
               <lucide-angular [img]="icon" [size]="16" class="sort-icon" />

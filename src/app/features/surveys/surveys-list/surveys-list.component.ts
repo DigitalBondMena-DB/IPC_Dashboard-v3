@@ -66,7 +66,7 @@ export class SurveysListComponent {
   ];
 
   // State
-  params = signal<{
+  readonly params = signal<{
     page: number;
     per_page: number;
     search: string;
@@ -84,12 +84,12 @@ export class SurveysListComponent {
     date_from: '',
     date_to: '',
   });
-  hasError = computed(() => !!this.surveysResource.error());
-  isLoading = computed(() => this.surveysResource.isLoading());
+  readonly hasError = computed(() => !!this.surveysResource.error());
+  readonly isLoading = computed(() => this.surveysResource.isLoading());
   // Data Resource
   surveysResource = this._SurveyService.getSurveys(this.params);
 
-  localData = signal<Record<string, unknown>[]>([]);
+  readonly localData = signal<Record<string, unknown>[]>([]);
 
   constructor() {
     effect(() => {
@@ -100,7 +100,7 @@ export class SurveysListComponent {
     });
   }
 
-  tableData = computed(() => this.localData());
+  readonly tableData = computed(() => this.localData());
 
   // Actions
   onSearch(query: string) {

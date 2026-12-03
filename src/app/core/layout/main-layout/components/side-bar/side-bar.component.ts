@@ -38,9 +38,9 @@ export class SideBarComponent {
   private readonly _AuthService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly userRole = computed<Role>(() => this._AuthService.role());
-  isCollapsed = signal(false);
-  userData = computed(() => this._AuthService.userData());
-  isSupervisor = computed(() => this._AuthService.isSupervisor());
+  readonly isCollapsed = signal(false);
+  readonly userData = computed(() => this._AuthService.userData());
+  readonly isSupervisor = computed(() => this._AuthService.isSupervisor());
 
   readonly icons: Record<string, LucideIconData> = {
     Dashboard: House,
@@ -54,11 +54,11 @@ export class SideBarComponent {
     ArrowRightToLine: ArrowRightToLine,
   };
 
-  menuItems = input.required<NavItem[]>();
-  internalMenuItems = signal<NavItem[]>([]);
+  readonly menuItems = input.required<NavItem[]>();
+  readonly internalMenuItems = signal<NavItem[]>([]);
 
   // Determine active section based on current route
-  getActiveSectionByRoute = computed(() => {
+  readonly getActiveSectionByRoute = computed(() => {
     const url = this.router.url;
 
     if (url.includes('/dashboard') || url === '/') {

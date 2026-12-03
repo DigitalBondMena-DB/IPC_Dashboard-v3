@@ -9,12 +9,12 @@ import { Router } from '@angular/router';
 export class AuthService {
   private readonly _Router = inject(Router);
   private readonly USERDATA_STORAGE = 'userData';
-  private _userData = signal<ILoginResponse | null>(null);
+  private readonly _userData = signal<ILoginResponse | null>(null);
   public userData = this._userData.asReadonly();
-  public role = computed<Role>(() => this._userData()?.user.role as Role);
-  public hasFullAccess = computed(() => !!this._userData()?.user?.has_full_access);
-  public isSupervisor = computed(() => !!this._userData()?.user?.is_supervisor);
-  isAuthenticated = computed(() => !!this._userData()?.token);
+  public readonly role = computed<Role>(() => this._userData()?.user.role as Role);
+  public readonly hasFullAccess = computed(() => !!this._userData()?.user?.has_full_access);
+  public readonly isSupervisor = computed(() => !!this._userData()?.user?.is_supervisor);
+  readonly isAuthenticated = computed(() => !!this._userData()?.token);
   constructor() {
     this.initializeFromStorage();
   }

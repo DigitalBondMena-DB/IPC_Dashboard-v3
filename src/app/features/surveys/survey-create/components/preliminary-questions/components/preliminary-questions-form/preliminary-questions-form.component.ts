@@ -60,7 +60,7 @@ export class PreliminaryQuestionsFormComponent implements OnInit {
   readonly trashIcon = Trash2;
 
   questionForm!: FormGroup;
-  editingId = signal<string | null>(null);
+  readonly editingId = signal<string | null>(null);
 
   questionTypes = [
     { label: 'Text', value: 'text' },
@@ -81,7 +81,7 @@ export class PreliminaryQuestionsFormComponent implements OnInit {
     { label: 'Enum List', value: 'enumlist' },
   ];
 
-  showOptions = signal(false);
+  readonly showOptions = signal(false);
   private hasPatchedInitial = false;
 
   constructor() {
@@ -180,7 +180,6 @@ export class PreliminaryQuestionsFormComponent implements OnInit {
   addQuestion() {
     if (this.questionForm.valid) {
       const formValue = this.questionForm.value;
-      console.log(formValue.description);
 
       const questionData: Omit<PreliminaryQuestion, 'id'> = {
         text: formValue.text,

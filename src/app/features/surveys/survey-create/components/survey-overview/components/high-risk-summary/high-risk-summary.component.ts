@@ -10,7 +10,7 @@ import { HighRiskSummary } from '@/features/surveys/models/survey-overview.inter
   templateUrl: './high-risk-summary.component.html',
 })
 export class HighRiskSummaryComponent {
-  summary = input.required<HighRiskSummary>();
+  readonly summary = input.required<HighRiskSummary>();
 
   readonly alertIcon = TriangleAlert;
 }

@@ -6,7 +6,7 @@ import { API_CONFIG } from '@/core/config/api.config';
 import { SurveyService } from '@features/surveys/services/survey.service';
 import { SurveyLogicService } from '@features/surveys/services/survey-logic.service';
 import { SurveyWizardDataService } from '@features/surveys/services/survey-wizard-data.service';
-import { MessageService, TreeNode } from 'primeng/api';
+import { TreeNode } from 'primeng/api';
 import { distinctUntilChanged, pairwise, Observable, tap } from 'rxjs';
 
 export interface LogicRuleData {
@@ -54,7 +54,6 @@ export class ConditionalLogicStateService {
   private readonly surveyService = inject(SurveyService);
   private readonly logicService = inject(SurveyLogicService);
   private readonly wizardData = inject(SurveyWizardDataService);
-  private readonly messageService = inject(MessageService);
 
   readonly activeSurveyId = signal<string | null>(null);
   readonly isPreview = this.wizardData.isPreviewMode;

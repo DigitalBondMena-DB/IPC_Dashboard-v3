@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed, ViewChild, effect } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, viewChild, effect } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { BPageHeaderComponent } from '@shared/components/b-page-header/b-page-header.component';
@@ -39,7 +39,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
             (scrollPagination)="onDropdownScroll($event)"
             (formSubmit)="onSubmit($event)"
             (formCancel)="onCancel()"
-          ></app-b-form-builder>
+          />
         }
       </div>
     </div>
@@ -55,7 +55,7 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  @ViewChild('formBuilder') formBuilder!: BFormBuilderComponent;
+  readonly formBuilder = viewChild<BFormBuilderComponent>('formBuilder');
 
   strategy!: FacilityDepartmentFormStrategy;
 
@@ -87,9 +87,9 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
     return null;
   }];
 
-  rawFields = signal<IFormField[]>([]);
-  fields = computed(() => this.getAugmentedFields(this.rawFields(), this.isEdit()));
-  initialData = signal<Record<string, unknown>>({});
+  readonly rawFields = signal<IFormField[]>([]);
+  readonly fields = computed(() => this.getAugmentedFields(this.rawFields(), this.isEdit()));
+  readonly initialData = signal<Record<string, unknown>>({});
 
   constructor() {
     super();
@@ -101,12 +101,13 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
         this.initialData.set({ ...data });
 
         // Trigger strategy updates for loaded data
-        if (this.formBuilder?.form) {
+        const fb = this.formBuilder();
+        if (fb?.form) {
           Object.keys(data).forEach(key => {
             this.strategy.handleValueChange(
               key,
               data[key],
-              this.formBuilder.form,
+              fb.form,
               (updatedFields) => this.rawFields.set(updatedFields),
               this.rawFields(),
               this._HttpService
@@ -161,11 +162,12 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
   override onValueChange(event: { key: string; value: unknown }) {
     super.onValueChange(event, this.rawFields());
 
-    if (this.formBuilder?.form) {
+    const fb = this.formBuilder();
+    if (fb?.form) {
       this.strategy.handleValueChange(
         event.key,
         event.value,
-        this.formBuilder.form,
+        fb.form,
         (updatedFields) => this.rawFields.set(updatedFields),
         this.rawFields(),
         this._HttpService
@@ -176,11 +178,12 @@ export class FacilityDepartmentFormComponent extends BaseIdComponent {
   onSearch(event: { key: string; text: string }) {
     super.onDropdownSearch(event);
 
-    if (this.formBuilder?.form) {
+    const fb = this.formBuilder();
+    if (fb?.form) {
       this.strategy.handleSearch(
         event.key,
         event.text,
-        this.formBuilder.form,
+        fb.form,
         (updatedFields) => this.rawFields.set(updatedFields),
         this.rawFields(),
         this._HttpService

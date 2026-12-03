@@ -7,6 +7,6 @@ import { PreliminaryQuestionsStateService } from './preliminary-questions.state'
   standalone: true,
   imports: [RouterModule],
   providers: [PreliminaryQuestionsStateService],
-  template: `<router-outlet></router-outlet>`,
+  template: `<router-outlet />`,
 })
 export class PreliminaryQuestionsComponent {}

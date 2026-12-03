@@ -25,7 +25,7 @@ export class SurveyOverviewComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   checkIcon = Check;
-  surveyId = computed(() => {
+  readonly surveyId = computed(() => {
     const parentId = this.route.parent?.snapshot.paramMap.get('id');
     const id = this.route.snapshot.paramMap.get('id');
     return parentId || id;
@@ -35,9 +35,9 @@ export class SurveyOverviewComponent {
   overviewResource = this.surveyService.getSurveyOverview(this.surveyId() as string);
 
   // Derived signals based on the resource state
-  overviewData = computed(() => this.overviewResource?.value()?.data);
-  isLoading = computed(() => this.overviewResource?.isLoading() ?? false);
-  error = computed(() => {
+  readonly overviewData = computed(() => this.overviewResource?.value()?.data);
+  readonly isLoading = computed(() => this.overviewResource?.isLoading() ?? false);
+  readonly error = computed(() => {
     const errorState = this.overviewResource?.error();
     if (errorState) return 'Failed to load survey overview. Please try again.';
     if (!this.isLoading() && !this.overviewData() && this.surveyId())

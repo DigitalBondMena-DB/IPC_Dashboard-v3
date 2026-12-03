@@ -6,14 +6,14 @@
         @for (alarm of summary().alarm_questions; track alarm) {
         <div class="flex items-center justify-between p-3 rounded-lg border border-[#DC2626] bg-[#FFFCFC]">
             <span class="font-medium text-[#7F1D1D]">{{ alarm }}</span>
-            <lucide-angular [img]="alertIcon" size="16" class="text-[#DC2626]"></lucide-angular>
+            <lucide-angular [img]="alertIcon" size="16" class="text-[#DC2626]" />
         </div>
         }
         } @else {
         <!-- Empty state / Demo state -->
         <div
             class="flex flex-col items-center justify-center p-6 text-center h-full bg-slate-50 rounded-lg border border-dashed border-slate-200">
-            <lucide-angular [img]="alertIcon" size="24" class="text-slate-300 mb-2"></lucide-angular>
+            <lucide-angular [img]="alertIcon" size="24" class="text-slate-300 mb-2" />
             <p class="text-slate-500 text-sm">No high-risk alarms configured.</p>
         </div>
         }

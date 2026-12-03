@@ -17,7 +17,7 @@
           (searched)="onSurveySearch($event)"
           (scrollPagination)="onSurveyScroll()"
           placeholder="Select survey name.."
-        ></app-b-select>
+        />
       </div>
     }
 
@@ -45,7 +45,7 @@
               filterMode="lenient"
               (onNodeSelect)="onDomainFilterSelect($event)"
               (onNodeUnselect)="onClearDomainFilter()"
-            ></p-treeSelect>
+            />
           }
           @if (reviewDomainFilterId()) {
             <button
@@ -106,7 +106,7 @@
                     class="text-blue-500 hover:bg-blue-50 p-2 rounded-lg transition-colors"
                     (click)="onEditRule(ruleEntry.index)"
                   >
-                    <lucide-angular [img]="EditIcon" class="w-5 h-5"></lucide-angular>
+                    <lucide-angular [img]="EditIcon" class="w-5 h-5" />
                   </button>
                 } @else {
                   <button
@@ -115,7 +115,7 @@
                     class="flex items-center gap-2 text-white bg-primary-500 hover:bg-primary-600 disabled:opacity-50 px-4 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all transform active:scale-95"
                     (click)="saveReviewRule()"
                   >
-                    <lucide-angular [img]="CheckIcon" class="w-4 h-4"></lucide-angular>
+                    <lucide-angular [img]="CheckIcon" class="w-4 h-4" />
                     {{ isRuleSaving() ? 'Saving...' : 'Save Rule' }}
                   </button>
                   <button
@@ -133,7 +133,7 @@
                   class="text-red-500 hover:bg-red-50 disabled:opacity-50 p-2 rounded-lg transition-colors"
                   (click)="onDeleteRule(ruleEntry.index)"
                 >
-                  <lucide-angular [img]="TrashIcon" class="w-5 h-5"></lucide-angular>
+                  <lucide-angular [img]="TrashIcon" class="w-5 h-5" />
                 </button>
               </div>
             }
@@ -155,7 +155,7 @@
                     [options]="evm.triggerOptions"
                     formControlName="trigger_question_id"
                     placeholder="Select a question..."
-                  ></app-b-select>
+                  />
                 </div>
               </div>
 
@@ -173,7 +173,7 @@
                     [options]="evm.questionOptions"
                     formControlName="trigger_answer"
                     placeholder="Select an answer option..."
-                  ></app-b-select>
+                  />
                 </div>
               </div>
 
@@ -194,7 +194,7 @@
                           [value]="opt.value"
                           formControlName="ui_action_type"
                           class="radio-btn"
-                        ></p-radioButton>
+                        />
                         <label
                           [for]="'review_action_' + ruleEntry.index + '_' + opt.value"
                           class="text-sm text-[#6F6F6F]"
@@ -219,7 +219,7 @@
                           [options]="alertTypeOptions"
                           formControlName="alert_type"
                           placeholder="Select alert type..."
-                        ></app-b-select>
+                        />
                       }
 
                       @if (
@@ -235,7 +235,7 @@
                           (ngModelChange)="setTargetId(evm.form, $event)"
                           [ngModelOptions]="{ standalone: true }"
                           placeholder="Select a question..."
-                        ></app-b-select>
+                        />
                       }
 
                       @if (
@@ -254,7 +254,7 @@
                                 [ngModel]="isAnswerSelected(evm.form, ans.value)"
                                 (ngModelChange)="toggleAnswer(evm.form, ans.value)"
                                 [ngModelOptions]="{ standalone: true }"
-                              ></app-b-checkbox>
+                              />
                             }
                           </div>
                         </div>

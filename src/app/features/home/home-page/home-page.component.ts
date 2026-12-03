@@ -16,10 +16,10 @@ export class HomePageComponent {
   private homeService = inject(HomeService);
   private homeResponse: HttpResourceRef<IHomeResponse | undefined> = this.homeService.getHomeData();
 
-  counts = computed(() => this.homeResponse.value()?.data.counts);
-  isLoading = computed(() => this.homeResponse.isLoading());
+  readonly counts = computed(() => this.homeResponse.value()?.data.counts);
+  readonly isLoading = computed(() => this.homeResponse.isLoading());
 
-  reportCards = computed(() => [
+  readonly reportCards = computed(() => [
     {
       title: 'Total Users',
       value: this.counts()?.users,

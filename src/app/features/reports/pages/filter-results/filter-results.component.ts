@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { ReportsService } from '../../services/reports.service';
 import { BDataTableComponent } from '@/shared/components/b-data-table/b-data-table.component';
 import { BPageHeaderComponent } from '@/shared/components/b-page-header/b-page-header.component';
@@ -54,7 +54,6 @@ import { ReportsFiltersComponent } from '../../components/reports-filters/report
 export class FilterResultsComponent {
   private readonly reportsService = inject(ReportsService);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
   // Table Config
   readonly tableColumns: ITableColumn[] = [

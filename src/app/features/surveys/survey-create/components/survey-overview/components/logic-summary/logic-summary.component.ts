@@ -9,5 +9,5 @@ import { LogicSummary } from '@/features/surveys/models/survey-overview.interfac
     templateUrl: './logic-summary.component.html',
 })
 export class LogicSummaryComponent {
-    logic = input.required<LogicSummary>();
+    readonly logic = input.required<LogicSummary>();
 }

@@ -44,22 +44,21 @@ import { AuthService } from '@/core/services/auth.service';
 })
 export class BPageHeaderComponent {
   // Inputs
-  title = input.required<string>();
-  placeholder = input<string>('Search for...');
-  showCreateButton = input<boolean>(true);
-  showSearch = input<boolean>(false);
-  createButtonLabel = input<string>('Create');
-  createButtonIcon = input<typeof Plus>(Plus);
-  createButtonRoles = input<Role[]>([]);
+  readonly title = input.required<string>();
+  readonly placeholder = input<string>('Search for...');
+  readonly showCreateButton = input<boolean>(true);
+  readonly showSearch = input<boolean>(false);
+  readonly createButtonLabel = input<string>('Create');
+  readonly createButtonIcon = input<typeof Plus>(Plus);
+  readonly createButtonRoles = input<Role[]>([]);
   private readonly _SideBarService = inject(SideBarService);
   private readonly _AuthService = inject(AuthService);
-  userRole = computed(() => {
+  readonly userRole = computed(() => {
     return this._AuthService.role();
   });
-  isAuthorizedToCreate = computed(() => {
+  readonly isAuthorizedToCreate = computed(() => {
     const role = this.userRole();
     const allowedRoles = this.createButtonRoles();
-    console.log(allowedRoles);
 
     if (allowedRoles.length === 0) return true;
     if (!allowedRoles.includes(role)) return false;
@@ -72,16 +71,16 @@ export class BPageHeaderComponent {
     return true;
   });
   userLogoResource = this._SideBarService.getIcon();
-  userLogo = computed(() => {
+  readonly userLogo = computed(() => {
     return this.userLogoResource.value();
   });
   // Outputs
-  searchChange = output<string>();
-  createClick = output<void>();
-  dateChange = output<{ from: string; to: string; range?: string }>();
+  readonly searchChange = output<string>();
+  readonly createClick = output<void>();
+  readonly dateChange = output<{ from: string; to: string; range?: string }>();
 
   // Inputs for showing filters
-  showDateFilter = input<boolean>(false);
+  readonly showDateFilter = input<boolean>(false);
 
   // Icons
   readonly searchIcon = Search;
@@ -89,14 +88,14 @@ export class BPageHeaderComponent {
   readonly calendarIcon = CalendarDays;
 
   // Internal search state
-  searchText = signal<string>('');
-  selectedRange = signal<{
+  readonly searchText = signal<string>('');
+  readonly selectedRange = signal<{
     startDate?: { format: (fmt?: string) => string };
     endDate?: { format: (fmt?: string) => string };
     chosenLabel?: string;
     label?: string;
   } | null>(null);
-  isDateDropdownOpen = signal<boolean>(false);
+  readonly isDateDropdownOpen = signal<boolean>(false);
   ranges: DaterangepickerComponent['ranges'] = {
     Today: [moment(), moment()],
     Yesterday: [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
@@ -117,7 +116,7 @@ export class BPageHeaderComponent {
 
   // Debounced search using Signals and RxJS Interop
   private searchText$ = toObservable(this.searchText);
-  private debouncedSearchText = toSignal(
+  private readonly debouncedSearchText = toSignal(
     this.searchText$.pipe(debounceTime(400), distinctUntilChanged()),
     { initialValue: '' },
   );

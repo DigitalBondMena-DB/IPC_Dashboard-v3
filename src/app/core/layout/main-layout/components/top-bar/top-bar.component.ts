@@ -18,9 +18,9 @@ export class TopBarBreadcrumbComponent {
   private readonly _AuthService = inject(AuthService);
   private readonly router = inject(Router);
   ChevronsRight = ChevronsRight;
-  username = computed(() => this._AuthService.userData()?.user.name);
+  readonly username = computed(() => this._AuthService.userData()?.user.name);
 
-  activeBreadcrumb = signal<{ section: string; parent: string; item: string } | null>(null);
+  readonly activeBreadcrumb = signal<{ section: string; parent: string; item: string } | null>(null);
 
   constructor() {
     this.router.events

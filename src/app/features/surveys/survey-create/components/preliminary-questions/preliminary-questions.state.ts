@@ -146,7 +146,9 @@ export class PreliminaryQuestionsStateService {
   }
 
   updateQuestion(id: string, updatedData: Omit<PreliminaryQuestion, 'id'>) {
-    this.questionsList.update((list) => list.map((q) => (q.id == id ? { ...updatedData, id } : q)));
+    this.questionsList.update((list) =>
+      list.map((q) => (String(q.id) === String(id) ? { ...updatedData, id } : q)),
+    );
     this.syncWithBackend('Question updated successfully');
   }
 
@@ -156,7 +158,7 @@ export class PreliminaryQuestionsStateService {
   }
 
   getQuestionById(id: string): PreliminaryQuestion | undefined {
-    return this.questionsList().find((q) => q.id == id);
+    return this.questionsList().find((q) => String(q.id) === String(id));
   }
 
   async submitToNextStep(): Promise<boolean> {

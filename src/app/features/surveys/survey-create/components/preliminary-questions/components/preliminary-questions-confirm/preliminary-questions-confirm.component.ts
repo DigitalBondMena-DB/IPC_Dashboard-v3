@@ -11,10 +11,10 @@ import { PreliminaryQuestion } from '../../preliminary-questions.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreliminaryQuestionsConfirmComponent {
-  questions = input.required<PreliminaryQuestion[]>();
+  readonly questions = input.required<PreliminaryQuestion[]>();
 
-  editClick = output<number>();
-  removeClick = output<number>();
+  readonly editClick = output<number>();
+  readonly removeClick = output<number>();
 
   readonly trashIcon = Trash2;
   readonly editIcon = Pencil;

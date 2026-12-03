@@ -19,8 +19,8 @@ import {
   X,
 } from 'lucide-angular';
 import { NotificationsService, Notification } from '@/core/services/notifications.service';
+import { NotificationSyncService } from '@/core/services/notification-sync.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-b-notification',
@@ -32,7 +32,7 @@ import { Router } from '@angular/router';
 })
 export class BNotificationComponent implements OnInit, OnDestroy {
   private notificationsService = inject(NotificationsService);
-  private router = inject(Router);
+  private notificationSyncService = inject(NotificationSyncService);
   private destroyRef = inject(DestroyRef);
 
   readonly bellIcon = Bell;
@@ -41,11 +41,11 @@ export class BNotificationComponent implements OnInit, OnDestroy {
   readonly chevronRightIcon = ChevronRight;
   readonly closeIcon = X;
 
-  isDropdownOpen = signal<boolean>(false);
-  isLoading = signal<boolean>(false);
-  activeFilter = signal<'all' | 'unread'>('all');
-  notifications = signal<Notification[]>([]);
-  unreadCount = signal<number>(0);
+  readonly isDropdownOpen = signal<boolean>(false);
+  readonly isLoading = signal<boolean>(false);
+  readonly activeFilter = signal<'all' | 'unread'>('all');
+  readonly notifications = signal<Notification[]>([]);
+  readonly unreadCount = signal<number>(0);
 
   readonly listUnreadCount = computed(
     () => this.notifications().filter((n) => !n.is_read).length,
@@ -56,24 +56,18 @@ export class BNotificationComponent implements OnInit, OnDestroy {
     return this.activeFilter() === 'unread' ? items.filter((n) => !n.is_read) : items;
   });
 
-  private unreadCountPollingInterval: number | null = null;
-
   constructor() {
     effect(() => {
       const isOpen = this.isDropdownOpen();
-      if (isOpen) {
-        this.stopUnreadCountPolling();
-      } else {
-        this.startUnreadCountPolling();
+      const syncedUnreadCount = this.notificationSyncService.unreadCount();
+      if (!isOpen) {
+        this.unreadCount.set(syncedUnreadCount);
       }
     });
   }
 
   ngOnInit(): void {
-    // Load unread count initially
-    this.loadUnreadCount();
-    // Start polling when component initializes (dropdown is closed)
-    this.startUnreadCountPolling();
+    this.notificationSyncService.start();
   }
 
   toggleDropdown(): void {
@@ -113,39 +107,7 @@ export class BNotificationComponent implements OnInit, OnDestroy {
       });
   }
 
-  private loadUnreadCount(): void {
-    this.notificationsService
-      .getUnreadCount()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.unreadCount.set(response.data.unread_count);
-        },
-        error: (error) => {
-          console.error('Failed to load unread count:', error);
-        },
-      });
-  }
-
-  private startUnreadCountPolling(): void {
-    if (this.unreadCountPollingInterval !== null) {
-      return; // Already polling
-    }
-
-    // Poll unread count every 10 seconds
-    this.unreadCountPollingInterval = window.setInterval(() => {
-      this.loadUnreadCount();
-    }, 10000);
-  }
-
-  private stopUnreadCountPolling(): void {
-    if (this.unreadCountPollingInterval !== null) {
-      clearInterval(this.unreadCountPollingInterval);
-      this.unreadCountPollingInterval = null;
-    }
-  }
-
-  onNotificationClick(notification: Notification): void {
+  onNotificationClick(_notification: Notification): void {
     // if (notification.link) {
     //   this.router.navigate([notification.link]);
     // }
@@ -171,6 +133,6 @@ export class BNotificationComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.stopUnreadCountPolling();
+    this.notificationSyncService.stop();
   }
 }

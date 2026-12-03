@@ -67,13 +67,13 @@ export class SurveyCreateComponent implements OnInit {
   readonly chevronLeftIcon = ChevronLeft;
   readonly checkIcon = Check;
 
-  id = signal<string | null>(this.route.snapshot.paramMap.get('id'));
+  readonly id = signal<string | null>(this.route.snapshot.paramMap.get('id'));
   readonly isPreview = signal<boolean>(!!this.route.snapshot.data['isPreview']);
   surveyData = this.wizardData.surveyData;
 
-  currentStep = signal(0);
-  isFlushingStep = signal(false);
-  isPublishing = signal(false);
+  readonly currentStep = signal(0);
+  readonly isFlushingStep = signal(false);
+  readonly isPublishing = signal(false);
 
   constructor() {
     this.wizardData.setPreviewMode(this.isPreview());

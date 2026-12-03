@@ -80,7 +80,7 @@
       <ng-container *ngTemplateOutlet="
             domainList;
             context: { $implicit: domains, level: 0, parents: [], pathIds: [] }
-          "></ng-container>
+          " />
     </div>
 
     <div class="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex gap-3 mt-8">
@@ -316,7 +316,7 @@
                       parents: parents.concat(domainNode.get('title')?.value),
                       pathIds: pathIds.concat($index),
                     }
-                  "></ng-container>
+                  " />
         </div>
         }
 

@@ -39,7 +39,7 @@ import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'pr
   ],
 })
 export class StructurePreviewComponent {
-  domains = input.required<SurveyDomain[]>();
+  readonly domains = input.required<SurveyDomain[]>();
 
   readonly chevronRightIcon = ChevronRight;
   readonly chevronDownIcon = ChevronDown;

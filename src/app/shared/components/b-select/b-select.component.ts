@@ -43,23 +43,23 @@ import { VisibilityTriggerDirective } from '@shared/directives/visibility-trigge
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BSelectComponent implements ControlValueAccessor, OnDestroy {
-  id = input<string>('');
-  label = input<string>('');
-  subLable = input<string>('');
-  placeholder = input<string>('');
-  options = input<{ label: string | null; value: unknown; disabled?: boolean }[]>([]);
-  filter = input<boolean>(false);
-  virtualScroll = input<boolean>(false);
-  loading = input<boolean>(false);
-  hasError = input<boolean>(false);
-  errorMessage = input<string | null>(null);
-  disabledTooltip = input<string>('');
+  readonly id = input<string>('');
+  readonly label = input<string>('');
+  readonly subLable = input<string>('');
+  readonly placeholder = input<string>('');
+  readonly options = input<{ label: string | null; value: unknown; disabled?: boolean }[]>([]);
+  readonly filter = input<boolean>(false);
+  readonly virtualScroll = input<boolean>(false);
+  readonly loading = input<boolean>(false);
+  readonly hasError = input<boolean>(false);
+  readonly errorMessage = input<string | null>(null);
+  readonly disabledTooltip = input<string>('');
   // Outputs
-  searched = output<string>();
-  scrollPagination = output<{ last: number }>();
+  readonly searched = output<string>();
+  readonly scrollPagination = output<{ last: number }>();
 
-  value = signal<unknown>(null);
-  disabled = signal<boolean>(false);
+  readonly value = signal<unknown>(null);
+  readonly disabled = signal<boolean>(false);
 
   private searchSubject = new Subject<string>();
   private searchSubscription = this.searchSubject

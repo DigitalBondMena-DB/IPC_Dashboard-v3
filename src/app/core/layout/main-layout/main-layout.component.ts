@@ -11,5 +11,5 @@ import { MAIN_MENU_ITEMS } from '@/shared/models/navigation.constants';
   styleUrl: './main-layout.component.css',
 })
 export class MainLayoutComponent {
-  menuItems = signal(MAIN_MENU_ITEMS);
+  readonly menuItems = signal(MAIN_MENU_ITEMS);
 }

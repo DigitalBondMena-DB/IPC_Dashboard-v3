@@ -26,7 +26,7 @@ import { LucideAngularModule, Check } from 'lucide-angular';
         [class.checked]="value()"
       >
         @if (value() && shape() === 'square') {
-          <lucide-angular [img]="CheckIcon" class="w-3.5 h-3.5 text-white"></lucide-angular>
+          <lucide-angular [img]="CheckIcon" class="w-3.5 h-3.5 text-white" />
         }
       </div>
       @if (label()) {
@@ -79,14 +79,14 @@ import { LucideAngularModule, Check } from 'lucide-angular';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BCheckboxComponent implements ControlValueAccessor {
-  id = input<string>('');
-  label = input<string>('');
-  shape = input<'circle' | 'square'>('square');
+  readonly id = input<string>('');
+  readonly label = input<string>('');
+  readonly shape = input<'circle' | 'square'>('square');
 
-  changed = output<boolean>();
+  readonly changed = output<boolean>();
 
-  value = signal<boolean>(false);
-  disabled = signal<boolean>(false);
+  readonly value = signal<boolean>(false);
+  readonly disabled = signal<boolean>(false);
 
   readonly CheckIcon = Check;
 

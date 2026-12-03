@@ -38,5 +38,5 @@ import { BPageHeaderComponent } from '@/shared/components/b-page-header/b-page-h
   ],
 })
 export class ReportsLayoutComponent {
-  menuItems = signal(MAIN_MENU_ITEMS);
+  readonly menuItems = signal(MAIN_MENU_ITEMS);
 }

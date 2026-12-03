@@ -45,13 +45,13 @@ export class EntityIdComponent extends BaseIdComponent {
     () => this.id(),
   );
 
-  entityData = computed(() => {
+  readonly entityData = computed(() => {
     const data = this.entityResource?.value();
     if (!data) return {};
     return this.config.transformResponse(data);
   });
 
-  isLoading = computed(() => (this.entityResource ? this.entityResource.isLoading() : false));
+  readonly isLoading = computed(() => (this.entityResource ? this.entityResource.isLoading() : false));
 
   constructor() {
     super();
@@ -66,7 +66,7 @@ export class EntityIdComponent extends BaseIdComponent {
     });
   }
 
-  fields = computed(() =>
+  readonly fields = computed(() =>
     this.getAugmentedFields(this.config.getFormFields(this.isEdit()), this.isEdit()),
   );
 

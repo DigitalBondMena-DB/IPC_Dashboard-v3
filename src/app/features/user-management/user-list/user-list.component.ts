@@ -56,7 +56,7 @@ export class UserListComponent {
 
   readonly columns = computed<ITableColumn[]>(() => this.config.columns);
 
-  tableState = signal({
+  readonly tableState = signal({
     page: 1,
     perPage: 10,
     search: '',
@@ -64,7 +64,7 @@ export class UserListComponent {
     sortDir: '' as 'asc' | 'desc' | '',
   });
 
-  params = computed(() => {
+  readonly params = computed(() => {
     const s = this.tableState();
     const p: Record<string, string | number> = {
       page: s.page,
@@ -80,7 +80,7 @@ export class UserListComponent {
 
   resource = this._Service.getUsers(this.config.endpoint, this.config.userType, this.params);
 
-  localData = signal<Record<string, unknown>[]>([]);
+  readonly localData = signal<Record<string, unknown>[]>([]);
 
   constructor() {
     effect(() => {
@@ -91,15 +91,15 @@ export class UserListComponent {
     });
   }
 
-  tableData = computed(() => this.localData());
+  readonly tableData = computed(() => this.localData());
 
-  totalRecords = computed(() => {
+  readonly totalRecords = computed(() => {
     if (this.resource.error()) return 0;
     return this.resource.value()?.total ?? 0;
   });
 
-  isLoading = computed(() => this.resource.isLoading());
-  hasError = computed(() => this.resource.error() !== undefined);
+  readonly isLoading = computed(() => this.resource.isLoading());
+  readonly hasError = computed(() => this.resource.error() !== undefined);
 
   onSearch(value: string): void {
     this.tableState.update((s) => ({ ...s, search: value, page: 1 }));

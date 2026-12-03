@@ -7,7 +7,7 @@ import { Component, input } from '@angular/core';
   styleUrl: './b-lable.component.css',
 })
 export class BLableComponent {
-  id = input<string>('');
-  label = input<string>('');
-  subLable = input<string>('');
+  readonly id = input<string>('');
+  readonly label = input<string>('');
+  readonly subLable = input<string>('');
 }

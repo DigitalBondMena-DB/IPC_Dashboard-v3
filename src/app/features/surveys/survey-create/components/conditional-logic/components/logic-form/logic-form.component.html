@@ -17,7 +17,7 @@
           (searched)="onSurveySearch($event)"
           (scrollPagination)="onSurveyScroll()"
           placeholder="Select survey name.."
-        ></app-b-select>
+        />
       </div>
     }
 
@@ -43,7 +43,7 @@
           filterPlaceholder="Search domain, subdomain or question..."
           filterMode="lenient"
           (onNodeSelect)="onNodeSelect($event)"
-        ></p-treeSelect>
+        />
       }
     </div>
   </div>
@@ -83,7 +83,7 @@
                   class="text-blue-500 hover:bg-blue-50 p-2 rounded-lg transition-colors"
                   (click)="editRule(vm.index)"
                 >
-                  <lucide-angular [img]="EditIcon" class="w-5 h-5"></lucide-angular>
+                  <lucide-angular [img]="EditIcon" class="w-5 h-5" />
                 </button>
               } @else if (vm.form.get('id')?.value || vm.form.dirty) {
                 <button
@@ -92,7 +92,7 @@
                   class="flex items-center gap-2 text-white bg-primary-500 hover:bg-primary-600 disabled:opacity-50 px-4 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all transform active:scale-95"
                   (click)="onSaveRule(vm.index)"
                 >
-                  <lucide-angular [img]="CheckIcon" class="w-4 h-4"></lucide-angular>
+                  <lucide-angular [img]="CheckIcon" class="w-4 h-4" />
                   {{ isRuleSaving() ? 'Saving...' : 'Save Rule' }}
                 </button>
               }
@@ -102,7 +102,7 @@
                 class="text-red-500 hover:bg-red-50 disabled:opacity-50 p-2 rounded-lg transition-colors"
                 (click)="removeRule(vm.index)"
               >
-                <lucide-angular [img]="TrashIcon" class="w-5 h-5"></lucide-angular>
+                <lucide-angular [img]="TrashIcon" class="w-5 h-5" />
               </button>
             </div>
           </div>
@@ -121,7 +121,7 @@
                   placeholder="Select a question..."
                   [hasError]="vm.errors.trigger_question_id"
                   errorMessage="This field is required"
-                ></app-b-select>
+                />
               </div>
             </div>
 
@@ -140,7 +140,7 @@
                   placeholder="Select an answer option..."
                   [hasError]="vm.errors.trigger_answer"
                   errorMessage="This field is required"
-                ></app-b-select>
+                />
               </div>
             </div>
 
@@ -158,7 +158,7 @@
                         [value]="opt.value"
                         formControlName="ui_action_type"
                         class="radio-btn"
-                      ></p-radioButton>
+                      />
                       <label
                         [for]="'action_' + vm.index + '_' + opt.value"
                         class="text-sm text-[#6F6F6F]"
@@ -187,7 +187,7 @@
                         placeholder="Select alert type..."
                         [hasError]="vm.errors.alert_type"
                         errorMessage="This field is required"
-                      ></app-b-select>
+                      />
                     }
 
                     @if (
@@ -206,7 +206,7 @@
                         placeholder="Select a question..."
                         [hasError]="vm.errors.target_question_id"
                         errorMessage="This field is required"
-                      ></app-b-select>
+                      />
                     }
 
                     @if (
@@ -228,7 +228,7 @@
                                 (ngModelChange)="toggleAnswer(vm.form, ans.value)"
                                 [ngModelOptions]="{ standalone: true }"
                                 [disabled]="vm.form.disabled"
-                              ></app-b-checkbox>
+                              />
                             }
                           </div>
                           @if (

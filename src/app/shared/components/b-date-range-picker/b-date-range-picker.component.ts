@@ -30,19 +30,19 @@ import moment from 'moment';
   ],
 })
 export class BDateRangePickerComponent implements ControlValueAccessor {
-  placeholder = input<string>('Select Date Range');
-  opens = input<'left' | 'center' | 'right'>('right'); // default right for alignment
-  drops = input<'up' | 'down'>('down');
+  readonly placeholder = input<string>('Select Date Range');
+  readonly opens = input<'left' | 'center' | 'right'>('right'); // default right for alignment
+  readonly drops = input<'up' | 'down'>('down');
 
   readonly calendarIcon = CalendarDays;
 
-  selectedRange = signal<{
+  readonly selectedRange = signal<{
     startDate?: { format: (fmt?: string) => string };
     endDate?: { format: (fmt?: string) => string };
     chosenLabel?: string;
     label?: string;
   } | null>(null);
-  isDateDropdownOpen = signal<boolean>(false);
+  readonly isDateDropdownOpen = signal<boolean>(false);
 
   ranges: DaterangepickerComponent['ranges'] = {
     Today: [moment(), moment()],

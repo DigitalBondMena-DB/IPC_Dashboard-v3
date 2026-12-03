@@ -123,7 +123,7 @@ export class SurveyStructureStateService implements OnDestroy {
     return this.structureForm.get('domains') as FormArray;
   }
 
-  private formValue = toSignal(this.structureForm.valueChanges.pipe(debounceTime(150)));
+  private readonly formValue = toSignal(this.structureForm.valueChanges.pipe(debounceTime(150)));
 
   readonly isStructureValid = computed(() => {
     this.formValue();
@@ -409,7 +409,6 @@ export class SurveyStructureStateService implements OnDestroy {
       // Update ID if missing
       const serverId = data['id'] as string | number | undefined;
       if (!currentId && serverId) {
-        console.log(`Setting ID ${serverId} for node:`, currentTitle);
         node.get('id')?.setValue(serverId, { emitEvent: false });
         this.persistedNaState.set(serverId, !!node.get('allow_na')?.value);
         this.persistedAsksDeptState.set(serverId, !!node.get('asks_department')?.value);

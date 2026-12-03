@@ -10,6 +10,6 @@ import { LucideAngularModule, View } from "lucide-angular";
     templateUrl: './overview-header.component.html',
 })
 export class OverviewHeaderComponent {
-    overview = input.required<SurveyOverview>();
+    readonly overview = input.required<SurveyOverview>();
     readonly viewIcon = View;
 }

@@ -55,10 +55,10 @@ export class UserIdComponent extends BaseIdComponent {
 
   readonly config = inject(BaseUser);
 
-  id = signal<string | null>(this.route.snapshot.paramMap.get('id'));
-  isEdit = computed(() => !!this.id());
-  title = computed(() => `${this.isEdit() ? 'Edit' : 'Create'} ${this.config.entityLabel}`);
-  submitLabel = computed(() => `${this.isEdit() ? 'Save Changes' : 'Create'}`);
+  readonly id = signal<string | null>(this.route.snapshot.paramMap.get('id'));
+  readonly isEdit = computed(() => !!this.id());
+  readonly title = computed(() => `${this.isEdit() ? 'Edit' : 'Create'} ${this.config.entityLabel}`);
+  readonly submitLabel = computed(() => `${this.isEdit() ? 'Save Changes' : 'Create'}`);
 
   readonly groupValidators = [passwordMatchValidator()];
 
@@ -67,13 +67,13 @@ export class UserIdComponent extends BaseIdComponent {
     ? this._Service.getUserById(this.config.endpoint, this.config.userType, this.id()!)
     : null;
 
-  userData = computed(() => {
+  readonly userData = computed(() => {
     const data = this.userResource?.value();
     if (!data) return {};
     return this.isEdit() ? this.config.transformResponse(data) : data;
   });
 
-  isLoading = computed(() => this.userResource?.isLoading() || false);
+  readonly isLoading = computed(() => this.userResource?.isLoading() || false);
 
   constructor() {
     super();
@@ -88,7 +88,7 @@ export class UserIdComponent extends BaseIdComponent {
     });
   }
 
-  fields = computed(() =>
+  readonly fields = computed(() =>
     this.getAugmentedFields(this.config.getFormFields(this.isEdit()), this.isEdit()),
   );
 
