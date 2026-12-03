@@ -21,6 +21,9 @@ export class PreliminaryQuestionsStateService {
   readonly surveyId = signal<string | null>(null);
   readonly questionsList = signal<PreliminaryQuestion[]>([]);
   readonly isSubmitting = signal(false);
+  private readonly lastSyncedPayload = signal<{
+    preliminary_questions: Partial<PreliminaryQuestion>[];
+  } | null>(null);
 
   private readonly surveyResource = this.surveyService.getSurveyById(this.surveyId);
 
@@ -43,32 +46,61 @@ export class PreliminaryQuestionsStateService {
 
     effect(() => {
       const data = this.surveyResource.value();
-      if (data && data.preliminary_questions) {
+      if (data) {
+        const rawQuestions = data.preliminary_questions || [];
         // Map data to include local IDs if missing, so we can track them
-        const mappedQuestions = data.preliminary_questions.map((q) => ({
+        const mappedQuestions = rawQuestions.map((q) => ({
           ...(q as unknown as PreliminaryQuestion),
           id: (q['id'] as string | undefined) || crypto.randomUUID(),
         }));
         this.questionsList.set(mappedQuestions);
+        this.lastSyncedPayload.set(this.buildPayload(mappedQuestions));
       }
     });
   }
 
-  syncWithBackend(successMessage: string) {
-    if (!this.surveyId()) return;
-
-    // Strip temp IDs before sending to backend if backend complains,
-    // but usually it's fine. We will omit it just in case:
-    const payload = {
-      preliminary_questions: this.questionsList().map((q) => {
+  private buildPayload(questions: PreliminaryQuestion[]): {
+    preliminary_questions: Partial<PreliminaryQuestion>[];
+  } {
+    return {
+      preliminary_questions: questions.map((q) => {
         const rest: Partial<PreliminaryQuestion> = { ...q };
         delete rest.id;
         return rest;
       }),
     };
+  }
+
+  private deepEqual(a: unknown, b: unknown): boolean {
+    if (a === b) return true;
+    if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') {
+      return false;
+    }
+
+    if (Array.isArray(a) || Array.isArray(b)) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      return a.every((item, index) => this.deepEqual(item, b[index]));
+    }
+
+    const objA = a as Record<string, unknown>;
+    const objB = b as Record<string, unknown>;
+    const keysA = Object.keys(objA).filter((k) => objA[k] !== undefined);
+    const keysB = Object.keys(objB).filter((k) => objB[k] !== undefined);
+    if (keysA.length !== keysB.length) return false;
+
+    return keysA.every(
+      (key) => Object.prototype.hasOwnProperty.call(objB, key) && this.deepEqual(objA[key], objB[key]),
+    );
+  }
+
+  syncWithBackend(successMessage: string) {
+    if (!this.surveyId()) return;
+
+    const payload = this.buildPayload(this.questionsList());
 
     this.surveyService.updateSurvey(this.surveyId()!, payload).subscribe({
       next: () => {
+        this.lastSyncedPayload.set(payload);
         this.messageService.add({
           severity: 'success',
           summary: 'Success',
@@ -120,20 +152,18 @@ export class PreliminaryQuestionsStateService {
       return false;
     }
 
-    this.isSubmitting.set(true);
+    const payload = this.buildPayload(this.questionsList());
+    const lastSynced = this.lastSyncedPayload();
+    if (lastSynced && this.deepEqual(lastSynced, payload)) {
+      return true;
+    }
 
-    // We construct the payload, omitting local 'id'
-    const payload = {
-      preliminary_questions: this.questionsList().map((q) => {
-        const rest: Partial<PreliminaryQuestion> = { ...q };
-        delete rest.id;
-        return rest;
-      }),
-    };
+    this.isSubmitting.set(true);
 
     return new Promise((resolve) => {
       this.surveyService.updateSurvey(this.surveyId()!, payload).subscribe({
         next: () => {
+          this.lastSyncedPayload.set(payload);
           this.messageService.add({
             severity: 'success',
             summary: 'Success',

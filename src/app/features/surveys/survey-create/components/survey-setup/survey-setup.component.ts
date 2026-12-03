@@ -27,18 +27,44 @@ import { FormCascadeUtil } from '@shared/utils/form-cascade.util';
         </div>
       </div>
 
-      <app-b-form-builder
-        [fields]="fields()"
-        [initialData]="formValues()"
-        [loading]="isSubmitting()"
-        submitLabel="Save"
-        cancelLabel="Cancel"
-        (formSubmit)="onSubmit($event)"
-        (formCancel)="onCancel()"
-        (searched)="onDropdownSearch($event)"
-        (scrollPagination)="onDropdownScroll($event)"
-        (valueChange)="onValueChange($event)"
-      />
+      @if (isLoading()) {
+        <div
+          class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-6 items-center animate-pulse"
+          aria-busy="true"
+          aria-label="Loading survey setup"
+        >
+          @for (field of fields(); track field.key) {
+            <div [class]="field.colSpan || 'col-span-1'" class="space-y-2">
+              <div class="h-4 w-28 bg-gray-200 rounded"></div>
+              <div class="h-11 w-full bg-gray-100 rounded-xl border border-gray-200"></div>
+            </div>
+          }
+          <div
+            class="flex gap-4"
+            [class]="
+              fields().length % 2 === 0
+                ? 'col-span-full justify-center mt-10'
+                : 'col-span-1 justify-end'
+            "
+          >
+            <div class="h-12 w-32 bg-gray-100 rounded-xl border border-gray-200"></div>
+            <div class="h-12 w-32 bg-gray-200 rounded-xl"></div>
+          </div>
+        </div>
+      } @else {
+        <app-b-form-builder
+          [fields]="fields()"
+          [initialData]="formValues()"
+          [loading]="isSubmitting()"
+          submitLabel="Save"
+          cancelLabel="Cancel"
+          (formSubmit)="onSubmit($event)"
+          (formCancel)="onCancel()"
+          (searched)="onDropdownSearch($event)"
+          (scrollPagination)="onDropdownScroll($event)"
+          (valueChange)="onValueChange($event)"
+        />
+      }
     </div>
   `,
 })
@@ -55,6 +81,7 @@ export class SurveySetupComponent extends BaseIdComponent {
 
   // Resource for loading existing survey data
   surveyResource = this.id() ? this.surveyService.getSurveyById(this.id()!) : null;
+  readonly isLoading = computed(() => this.surveyResource?.isLoading() ?? false);
 
   rawFields: IFormField[] = [
     {
