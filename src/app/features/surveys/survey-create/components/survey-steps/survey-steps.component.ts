@@ -44,7 +44,7 @@ import { WizardSyncStatus } from '../../../services/survey-wizard-data.service';
                 [class.group-hover:text-primary-500]="isStepClickable(i) && i !== currentStep()"
                 [class.text-gray-400]="i > currentStep()"
               >
-                {{ step.label }}
+                {{ isPreview() && step.id === 5 ? 'Overview' : step.label }}
               </span>
             </div>
 
@@ -112,6 +112,7 @@ export class SurveyStepsComponent {
   syncStatus = input<WizardSyncStatus>('idle');
   isRefreshing = input<boolean>(false);
   disabled = input<boolean>(false);
+  isPreview = input<boolean>(false);
   stepClick = output<number>();
 
   steps = [
@@ -124,6 +125,7 @@ export class SurveyStepsComponent {
 
   isStepClickable(index: number): boolean {
     if (this.disabled()) return false;
+    if (this.isPreview()) return true;
     return index <= this.currentStep();
   }
 

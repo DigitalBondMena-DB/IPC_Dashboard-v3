@@ -66,21 +66,23 @@
         }
       </div>
     }
-    <div
-      class="form-actions"
-      [class]="
-        filteredFields().length % 2 === 0 ? 'col-span-full justify-center mt-10' : 'col-span-1 justify-end'
-      "
-    >
-      <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="loading()">
-        {{ cancelLabel() }}
-      </button>
-      <button type="submit" class="btn-submit" [disabled]="loading() || form.invalid">
-        @if (loading()) {
-          <span class="loader mr-2"></span>
-        }
-        {{ submitLabel() }}
-      </button>
-    </div>
+    @if (!hideActions()) {
+      <div
+        class="form-actions"
+        [class]="
+          filteredFields().length % 2 === 0 ? 'col-span-full justify-center mt-10' : 'col-span-1 justify-end'
+        "
+      >
+        <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="loading()">
+          {{ cancelLabel() }}
+        </button>
+        <button type="submit" class="btn-submit" [disabled]="loading() || form.invalid">
+          @if (loading()) {
+            <span class="loader mr-2"></span>
+          }
+          {{ submitLabel() }}
+        </button>
+      </div>
+    }
   </div>
 </form>

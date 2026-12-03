@@ -29,6 +29,7 @@ export class ConditionalLogicComponent {
 
   readonly GitForkIcon = GitFork;
   readonly PlusIcon = Plus;
+  readonly isPreview = this.state.isPreview;
   readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),

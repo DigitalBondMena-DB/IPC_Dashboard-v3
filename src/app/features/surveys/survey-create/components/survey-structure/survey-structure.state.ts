@@ -26,6 +26,7 @@ export class SurveyStructureStateService implements OnDestroy {
   );
   readonly loadError = this.wizardData.loadError;
   readonly isSaving = this.wizardData.isSaving;
+  readonly isPreview = this.wizardData.isPreviewMode;
   readonly weightingType = this.wizardData.weightingType;
   readonly surveyName = this.wizardData.surveyTitle;
 
@@ -103,6 +104,11 @@ export class SurveyStructureStateService implements OnDestroy {
           } else {
             this.domains.clear();
             this.lastSyncedSnapshot = [];
+          }
+          if (this.isPreview()) {
+            this.structureForm.disable({ emitEvent: false });
+          } else if (this.structureForm.disabled) {
+            this.structureForm.enable({ emitEvent: false });
           }
         }
       });

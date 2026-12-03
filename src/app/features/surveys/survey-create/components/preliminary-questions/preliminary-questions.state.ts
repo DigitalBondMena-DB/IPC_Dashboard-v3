@@ -26,6 +26,7 @@ export class PreliminaryQuestionsStateService {
   readonly isSyncing = signal(false);
   readonly isInitialLoading = this.wizardData.isInitialLoading;
   readonly loadError = this.wizardData.loadError;
+  readonly isPreview = this.wizardData.isPreviewMode;
 
   private lastHydratedVersion = -1;
   private readonly lastSyncedPayload = signal<{

@@ -57,6 +57,7 @@ export class ConditionalLogicStateService {
   private readonly messageService = inject(MessageService);
 
   readonly activeSurveyId = signal<string | null>(null);
+  readonly isPreview = this.wizardData.isPreviewMode;
   private readonly route = inject(ActivatedRoute);
 
   readonly standaloneMode = computed(() => {

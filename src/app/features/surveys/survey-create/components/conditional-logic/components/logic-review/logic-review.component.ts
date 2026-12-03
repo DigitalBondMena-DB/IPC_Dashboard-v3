@@ -93,6 +93,7 @@ export class LogicReviewComponent implements OnInit {
   readonly surveysResource = this.state.surveysResource;
   readonly selectedSurveyId = this.state.activeSurveyId;
   readonly standaloneMode = this.state.standaloneMode;
+  readonly isPreview = this.state.isPreview;
   readonly surveyOptions = this.state.surveyOptions;
   readonly isInitialLoading = this.state.isInitialLoading;
   readonly loadError = this.state.loadError;

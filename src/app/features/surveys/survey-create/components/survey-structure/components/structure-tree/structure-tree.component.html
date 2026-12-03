@@ -11,7 +11,7 @@
         </p>
       </div>
     </div>
-    @if (domains.length > 0) {
+    @if (!isPreview() && domains.length > 0) {
     <button (click)="addDomain()"
       class="flex items-center gap-2 bg-primary-500 text-white px-3 py-2.5 rounded-2xl hover:bg-blue-600 transition-all font-medium text-xs">
       <lucide-angular [img]="plusIcon" [size]="20" />
@@ -67,11 +67,13 @@
           Start by creating your first domain to organize your survey structure.
         </p>
       </div>
+      @if (!isPreview()) {
       <button (click)="addDomain()"
         class="flex items-center gap-2 bg-primary-500 text-white px-8 py-3 rounded-xl hover:bg-blue-600 transition-all font-medium">
         <lucide-angular [img]="plusIcon" [size]="20" />
         Create First Domain
       </button>
+      }
     </div>
     } @else {
     <div [formGroup]="state.structureForm" class="space-y-4">
@@ -103,8 +105,8 @@
     <!-- Bottom Actions -->
     <div class="flex items-center justify-end pt-8 border-t border-gray-100 mt-8">
       <div class="flex items-center gap-4">
-        <button (click)="goToConfirmation()" [disabled]="!isStructureValid()" [pTooltip]="
-            !isStructureValid()
+        <button (click)="goToConfirmation()" [disabled]="!isPreview() && !isStructureValid()" [pTooltip]="
+            !isPreview() && !isStructureValid()
               ? 'All leaf domains and subdomains must have at least one question.'
               : ''
           " tooltipPosition="top"
@@ -144,10 +146,12 @@
                 }
                 }
               </span>
+              @if (!isPreview()) {
               <button type="button" (click)="focusIncompleteDomain(warning)"
                 class="text-xs font-semibold text-primary-500 hover:underline cursor-pointer shrink-0">
                 {{ warning.type === 'overall' ? 'Go to Domains' : 'Open & Fix' }}
               </button>
+              }
             </li>
             }
           </ul>
@@ -260,41 +264,43 @@
           </div>
           }
 
-          <div class="relative group/menu">
-            <button class="p-2 bg-blue-50 text-blue-500 rounded-lg hover:bg-blue-100 transition-colors">
-              <lucide-angular [img]="plusIcon" [size]="18" />
+          @if (!isPreview()) {
+            <div class="relative group/menu">
+              <button class="p-2 bg-blue-50 text-blue-500 rounded-lg hover:bg-blue-100 transition-colors">
+                <lucide-angular [img]="plusIcon" [size]="18" />
+              </button>
+
+              <div
+                class="hidden group-hover/menu:block absolute right-0 bg-white text-black-400 w-48 rounded-lg z-10 py-2 custom-shadow shadow-md">
+                @if (canAddSubdomain(domainNode) && level < 3) { <button (click)="addSubdomain(domainNode)"
+                  class="w-full text-left px-3.5 py-2 text-[17px] font-medium flex items-center gap-2 hover:bg-gray-50">
+                  Add Subdomain
+                  </button>
+                  }
+                  @if (canAddQuestion(domainNode)) {
+                  <button (click)="
+                        prepareAddQuestion(domainNode, parents.concat(domainNode.get('title')?.value))
+                      "
+                    class="w-full text-left px-3.5 py-2 text-[17px] font-medium flex items-center gap-2 hover:bg-gray-50">
+                    Add Question
+                  </button>
+                  }
+              </div>
+            </div>
+
+            <button (click)="onDuplicate(domainNode)"
+              class="p-2 text-blue-400 hover:bg-blue-50 rounded-lg transition-colors" pTooltip="Duplicate"
+              tooltipPosition="top">
+              <lucide-angular [img]="copyIcon" [size]="18" />
             </button>
 
-            <div
-              class="hidden group-hover/menu:block absolute right-0 bg-white text-black-400 w-48 rounded-lg z-10 py-2 custom-shadow shadow-md">
-              @if (canAddSubdomain(domainNode) && level < 3) { <button (click)="addSubdomain(domainNode)"
-                class="w-full text-left px-3.5 py-2 text-[17px] font-medium flex items-center gap-2 hover:bg-gray-50">
-                Add Subdomain
-                </button>
-                }
-                @if (canAddQuestion(domainNode)) {
-                <button (click)="
-                      prepareAddQuestion(domainNode, parents.concat(domainNode.get('title')?.value))
-                    "
-                  class="w-full text-left px-3.5 py-2 text-[17px] font-medium flex items-center gap-2 hover:bg-gray-50">
-                  Add Question
-                </button>
-                }
-            </div>
-          </div>
-
-          <button (click)="onDuplicate(domainNode)"
-            class="p-2 text-blue-400 hover:bg-blue-50 rounded-lg transition-colors" pTooltip="Duplicate"
-            tooltipPosition="top">
-            <lucide-angular [img]="copyIcon" [size]="18" />
-          </button>
-
-          <button (click)="
-                level === 0 ? removeDomain($index) : removeSubdomain(domainsArr.parent, $index)
-              " class="p-2 text-red-400 hover:bg-red-50 rounded-lg transition-colors" pTooltip="Delete"
-            tooltipPosition="top">
-            <lucide-angular [img]="trashIcon" [size]="18" />
-          </button>
+            <button (click)="
+                  level === 0 ? removeDomain($index) : removeSubdomain(domainsArr.parent, $index)
+                " class="p-2 text-red-400 hover:bg-red-50 rounded-lg transition-colors" pTooltip="Delete"
+              tooltipPosition="top">
+              <lucide-angular [img]="trashIcon" [size]="18" />
+            </button>
+          }
         </div>
       </div>
 
@@ -329,23 +335,25 @@
                 </p>
               </div>
             </div>
-            <div class="flex items-center gap-1">
-              <button (click)="
-                          prepareEditQuestion(
-                            domainNode,
-                            parents.concat(domainNode.get('title')?.value),
-                            $index
-                          )
-                        " class="text-blue-400 hover:text-blue-500 p-1 rounded hover:bg-blue-50 transition-colors"
-                title="Edit Question">
-                <lucide-angular [img]="pencilIcon" [size]="14" />
-              </button>
-              <button (click)="getQuestions(domainNode).removeAt($index); syncDomains()"
-                class="text-red-400 hover:text-red-500 p-1 rounded hover:bg-red-50 transition-colors"
-                title="Delete Question">
-                <lucide-angular [img]="trashIcon" [size]="14" />
-              </button>
-            </div>
+            @if (!isPreview()) {
+              <div class="flex items-center gap-1">
+                <button (click)="
+                            prepareEditQuestion(
+                              domainNode,
+                              parents.concat(domainNode.get('title')?.value),
+                              $index
+                            )
+                          " class="text-blue-400 hover:text-blue-500 p-1 rounded hover:bg-blue-50 transition-colors"
+                  title="Edit Question">
+                  <lucide-angular [img]="pencilIcon" [size]="14" />
+                </button>
+                <button (click)="getQuestions(domainNode).removeAt($index); syncDomains()"
+                  class="text-red-400 hover:text-red-500 p-1 rounded hover:bg-red-50 transition-colors"
+                  title="Delete Question">
+                  <lucide-angular [img]="trashIcon" [size]="14" />
+                </button>
+              </div>
+            }
           </div>
           }
         </div>

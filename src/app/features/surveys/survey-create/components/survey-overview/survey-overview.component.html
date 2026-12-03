@@ -1,9 +1,4 @@
-@if (isPreview) {
-  <div class="bg-white">
-    <app-b-page-header [title]="'Survey Overview'" [showCreateButton]="false" />
-  </div>
-}
-<div class="w-full mx-auto" [class.px-layout-x]="isPreview" [class.py-6]="isPreview">
+<div class="w-full mx-auto">
   @if (isLoading()) {
     <div class="grid grid-cols-1 lg:grid-cols-6 gap-6">
       <div class="col-span-1 lg:col-span-4">

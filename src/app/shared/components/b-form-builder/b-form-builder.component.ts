@@ -52,6 +52,7 @@ export class BFormBuilderComponent {
   submitLabel = input<string>('Save Changes');
   cancelLabel = input<string>('Cancel');
   loading = input<boolean>(false);
+  hideActions = input<boolean>(false);
   groupValidators = input<ValidatorFn[]>([]);
 
   // Outputs

@@ -31,6 +31,7 @@ export class SurveyWizardDataService {
   private readonly flushHandlers = new Set<FlushHandler>();
 
   readonly activeSurveyId = signal<string | null>(null);
+  readonly isPreviewMode = signal(false);
   readonly surveyData = signal<SurveyResponse | null>(null);
   readonly isFetching = signal(false);
   readonly loadError = signal<string | null>(null);
@@ -47,6 +48,10 @@ export class SurveyWizardDataService {
   readonly isActive = computed(() => Boolean(this.surveyData()?.['is_active']));
   readonly preliminaryQuestions = computed(() => this.surveyData()?.preliminary_questions ?? []);
   readonly domains = computed(() => this.surveyData()?.domains ?? []);
+
+  setPreviewMode(isPreview: boolean): void {
+    this.isPreviewMode.set(isPreview);
+  }
 
   setActiveSurveyId(id: string | null): void {
     if (!id) {
@@ -122,6 +127,7 @@ export class SurveyWizardDataService {
     this.cancelInFlightFetch();
     this.clearSavedResetTimer();
     this.activeSurveyId.set(null);
+    this.isPreviewMode.set(false);
     this.loadedSurveyId = null;
     this.surveyData.set(null);
     this.isFetching.set(false);

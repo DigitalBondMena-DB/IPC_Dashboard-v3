@@ -94,9 +94,43 @@ export default [
     path: 'preview/:id',
     data: { isPreview: true },
     loadComponent: () =>
-      import('@features/surveys/survey-create/components/survey-overview/survey-overview.component').then(
-        (m) => m.SurveyOverviewComponent,
+      import('@features/surveys/survey-create/survey-create.component').then(
+        (m) => m.SurveyCreateComponent,
       ),
+    children: [
+      { path: '', redirectTo: 'setup', pathMatch: 'full' },
+      {
+        path: 'setup',
+        loadComponent: () =>
+          import('./survey-create/components/survey-setup/survey-setup.component').then(
+            (m) => m.SurveySetupComponent,
+          ),
+      },
+      {
+        path: 'preliminary-questions',
+        loadChildren: () =>
+          import('@features/surveys/survey-create/components/preliminary-questions/preliminary-questions.routes'),
+      },
+      {
+        path: 'structure',
+        loadChildren: () =>
+          import('@features/surveys/survey-create/components/survey-structure/survey-structure.routes'),
+      },
+      {
+        path: 'conditional-logic',
+        loadChildren: () =>
+          import(
+            '@features/surveys/survey-create/components/conditional-logic/conditional-logic.routes'
+          ),
+      },
+      {
+        path: 'overview',
+        loadComponent: () =>
+          import('@features/surveys/survey-create/components/survey-overview/survey-overview.component').then(
+            (m) => m.SurveyOverviewComponent,
+          ),
+      },
+    ],
   },
   {
     path: 'conditional-logic',

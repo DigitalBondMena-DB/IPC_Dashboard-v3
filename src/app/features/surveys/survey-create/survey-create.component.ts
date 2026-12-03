@@ -24,11 +24,11 @@ import { MessageService } from 'primeng/api';
     <div class="h-full flex flex-col">
       <div class="bg-white">
         <app-b-page-header
-          [title]="'Manage Survey'"
+          [title]="isPreview() ? 'Preview Survey' : 'Manage Survey'"
           [createButtonLabel]="isPublishing() ? 'Publishing...' : 'Publish'"
           [createButtonIcon]="checkIcon"
           (createClick)="publishSurvey()"
-          [showCreateButton]="currentStep() === 4"
+          [showCreateButton]="!isPreview() && currentStep() === 4"
         />
       </div>
 
@@ -38,6 +38,7 @@ import { MessageService } from 'primeng/api';
           [syncStatus]="wizardData.syncStatus()"
           [isRefreshing]="wizardData.isRefreshing()"
           [disabled]="isFlushingStep() || isPublishing()"
+          [isPreview]="isPreview()"
           (stepClick)="navigateToStep($event)"
         />
 
@@ -68,6 +69,7 @@ export class SurveyCreateComponent implements OnInit {
   readonly checkIcon = Check;
 
   id = signal<string | null>(this.route.snapshot.paramMap.get('id'));
+  readonly isPreview = signal<boolean>(!!this.route.snapshot.data['isPreview']);
   surveyData = this.wizardData.surveyData;
 
   currentStep = signal(0);
@@ -75,6 +77,7 @@ export class SurveyCreateComponent implements OnInit {
   isPublishing = signal(false);
 
   constructor() {
+    this.wizardData.setPreviewMode(this.isPreview());
     this.wizardData.setActiveSurveyId(this.id());
 
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -86,7 +89,11 @@ export class SurveyCreateComponent implements OnInit {
     this.destroyRef.onDestroy(() => {
       queueMicrotask(() => {
         const url = this.router.url;
-        if (!url.includes('/survey/create') && !url.includes('/survey/edit')) {
+        if (
+          !url.includes('/survey/create') &&
+          !url.includes('/survey/edit') &&
+          !url.includes('/survey/preview')
+        ) {
           this.wizardData.resetSession();
         }
       });
@@ -121,24 +128,28 @@ export class SurveyCreateComponent implements OnInit {
   }
 
   async navigateToStep(index: number): Promise<void> {
-    if (index > this.currentStep()) return;
+    if (!this.isPreview() && index > this.currentStep()) return;
     if (this.isFlushingStep()) return;
 
     const surveyId = this.id();
+    const routes = [
+      'setup',
+      'preliminary-questions',
+      'structure',
+      'conditional-logic',
+      'overview',
+    ];
+    const targetRoute = routes[index];
+
+    if (this.isPreview() && surveyId) {
+      await this.router.navigate(['/survey', 'preview', surveyId, targetRoute]);
+      return;
+    }
 
     this.isFlushingStep.set(true);
     try {
       const canLeave = await this.wizardData.flushPendingChanges();
       if (!canLeave) return;
-
-      const routes = [
-        'setup',
-        'preliminary-questions',
-        'structure',
-        'conditional-logic',
-        'overview',
-      ];
-      const targetRoute = routes[index];
 
       if (surveyId) {
         await this.router.navigate(['/survey', 'edit', surveyId, targetRoute]);

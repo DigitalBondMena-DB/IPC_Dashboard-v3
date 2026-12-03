@@ -95,6 +95,7 @@ export class StructureTreeComponent {
 
   isLoaded = this.state.isLoaded;
   loadError = this.state.loadError;
+  isPreview = this.state.isPreview;
   weightingType = this.state.weightingType;
   isStructureValid = this.state.isStructureValid;
 
@@ -252,6 +253,12 @@ export class StructureTreeComponent {
   }
 
   async goToConfirmation() {
+    if (this.isPreview()) {
+      if (this.state.surveyId()) {
+        this.router.navigate(['/survey/preview', this.state.surveyId(), 'conditional-logic']);
+      }
+      return;
+    }
     if (!this.isStructureValid()) {
       return;
     }

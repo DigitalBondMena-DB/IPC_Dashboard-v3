@@ -41,6 +41,10 @@ export class PreliminaryQuestionsListComponent {
     return this.stateService.isSyncing();
   }
 
+  get isPreview() {
+    return this.stateService.isPreview();
+  }
+
   retryLoad() {
     this.stateService.retryLoad();
   }
@@ -52,6 +56,12 @@ export class PreliminaryQuestionsListComponent {
   }
 
   async onSubmit() {
+    if (this.isPreview) {
+      if (this.stateService.surveyId()) {
+        this.router.navigate(['/survey/preview', this.stateService.surveyId()!, 'structure']);
+      }
+      return;
+    }
     const success = await this.stateService.submitToNextStep();
     if (success && this.stateService.surveyId()) {
       this.router.navigate(['/survey/edit', this.stateService.surveyId()!, 'structure']);

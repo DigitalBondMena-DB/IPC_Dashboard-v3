@@ -71,6 +71,7 @@ import { SurveyWizardDataService } from '../../../services/survey-wizard-data.se
           [fields]="fields()"
           [initialData]="formValues()"
           [loading]="isSubmitting()"
+          [hideActions]="isPreview()"
           submitLabel="Save"
           cancelLabel="Cancel"
           (formSubmit)="onSubmit($event)"
@@ -79,6 +80,17 @@ import { SurveyWizardDataService } from '../../../services/survey-wizard-data.se
           (scrollPagination)="onDropdownScroll($event)"
           (valueChange)="onValueChange($event)"
         />
+        @if (isPreview()) {
+          <div class="flex items-center justify-end pt-8 border-t border-gray-100 mt-8">
+            <button
+              type="button"
+              (click)="goToNextStep()"
+              class="flex items-center gap-2 px-14 py-3 rounded-lg bg-primary-500 text-white hover:bg-blue-600 text-sm transition-colors font-medium"
+            >
+              Next Step
+            </button>
+          </div>
+        }
       }
     </div>
   `,
@@ -91,6 +103,7 @@ export class SurveySetupComponent extends BaseIdComponent {
   private readonly wizardData = inject(SurveyWizardDataService);
 
   readonly settingsIcon = Settings;
+  readonly isPreview = this.wizardData.isPreviewMode;
 
   id = signal<string | null>(this.route.parent?.snapshot.paramMap.get('id') || null);
   private readonly initialSurveyData = signal<Record<string, unknown> | null>(null);
@@ -176,13 +189,20 @@ export class SurveySetupComponent extends BaseIdComponent {
     return transformed;
   }
 
-  fields = computed(() => this.getAugmentedFields(this.rawFields, !!this.id()));
+  fields = computed(() => {
+    const augmented = this.getAugmentedFields(this.rawFields, !!this.id());
+    if (!this.isPreview()) {
+      return augmented;
+    }
+    return augmented.map((field) => ({ ...field, disabled: true }));
+  });
 
   override onValueChange(event: { key: string; value: unknown }) {
     super.onValueChange(event, this.rawFields);
   }
 
   onSubmit(data: Record<string, unknown>) {
+    if (this.isPreview()) return;
     if (this.id() && !this.hasFormChanges(data)) {
       this.router.navigate(['/survey/edit', this.id(), 'preliminary-questions']);
       return;
@@ -282,6 +302,12 @@ export class SurveySetupComponent extends BaseIdComponent {
 
       return valA === valB;
     });
+  }
+
+  goToNextStep() {
+    if (this.id()) {
+      this.router.navigate(['/survey/preview', this.id(), 'preliminary-questions']);
+    }
   }
 
   onCancel() {
