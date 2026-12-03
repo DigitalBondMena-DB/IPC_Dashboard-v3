@@ -35,7 +35,6 @@ import { MessageService } from 'primeng/api';
       <div class="bg-[#F5F7FA] mt-9 flex-1 flex flex-col overflow-hidden border border-gray-100">
         <app-survey-steps
           [currentStep]="currentStep()"
-          [canNavigateAll]="!!id()"
           [syncStatus]="wizardData.syncStatus()"
           [isRefreshing]="wizardData.isRefreshing()"
           [disabled]="isFlushingStep() || isPublishing()"
@@ -122,9 +121,10 @@ export class SurveyCreateComponent implements OnInit {
   }
 
   async navigateToStep(index: number): Promise<void> {
-    const surveyId = this.id();
-    if (!surveyId && index > this.currentStep()) return;
+    if (index > this.currentStep()) return;
     if (this.isFlushingStep()) return;
+
+    const surveyId = this.id();
 
     this.isFlushingStep.set(true);
     try {

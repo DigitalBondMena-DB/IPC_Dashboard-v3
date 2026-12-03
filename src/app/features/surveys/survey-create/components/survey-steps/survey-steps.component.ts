@@ -29,9 +29,7 @@ import { WizardSyncStatus } from '../../../services/survey-wizard-data.service';
                 [class.text-white]="i <= currentStep()"
                 [class.bg-white]="i > currentStep()"
                 [class.border-gray-300]="i > currentStep()"
-                [class.border-primary-300]="i > currentStep() && canNavigateAll()"
-                [class.text-gray-400]="i > currentStep() && !canNavigateAll()"
-                [class.text-primary-500]="i > currentStep() && canNavigateAll()"
+                [class.text-gray-400]="i > currentStep()"
               >
                 @if (i < currentStep()) {
                   <lucide-angular [img]="checkIcon" [size]="14" />
@@ -43,9 +41,8 @@ import { WizardSyncStatus } from '../../../services/survey-wizard-data.service';
                 class="whitespace-nowrap font-medium transition-colors text-sm"
                 [class.text-primary-500]="i === currentStep()"
                 [class.text-blue-500]="i < currentStep()"
-                [class.text-gray-600]="i > currentStep() && canNavigateAll()"
                 [class.group-hover:text-primary-500]="isStepClickable(i) && i !== currentStep()"
-                [class.text-gray-400]="i > currentStep() && !canNavigateAll()"
+                [class.text-gray-400]="i > currentStep()"
               >
                 {{ step.label }}
               </span>
@@ -112,7 +109,6 @@ export class SurveyStepsComponent {
   readonly alertIcon = AlertCircle;
 
   currentStep = input<number>(0);
-  canNavigateAll = input<boolean>(false);
   syncStatus = input<WizardSyncStatus>('idle');
   isRefreshing = input<boolean>(false);
   disabled = input<boolean>(false);
@@ -128,7 +124,7 @@ export class SurveyStepsComponent {
 
   isStepClickable(index: number): boolean {
     if (this.disabled()) return false;
-    return this.canNavigateAll() || index <= this.currentStep();
+    return index <= this.currentStep();
   }
 
   onStepClick(index: number) {
