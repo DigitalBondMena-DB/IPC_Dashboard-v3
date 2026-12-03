@@ -83,6 +83,12 @@
                 <lucide-angular [img]="copyIcon" [size]="16" />
               </button>
               }
+              @if (col.previewOnDisabled && isEditDisabled(row, col)) {
+              <button class="edit-btn" pTooltip="Click to preview this record" tooltipPosition="left"
+                (click)="onView(row)">
+                <lucide-angular [img]="eyeIcon" [size]="16" />
+              </button>
+              } @else {
               <button class="edit-btn" [disabled]="isEditDisabled(row, col)" [pTooltip]="
                             isEditDisabled(row, col)
                               ? 'Now you can not edit this record'
@@ -90,6 +96,7 @@
                           " tooltipPosition="left" (click)="onEdit(row, col)">
                 <lucide-angular [img]="pencilIcon" [size]="16" />
               </button>
+              }
             </div>
             }
             @case ('actions') {
@@ -107,6 +114,12 @@
               </button>
               }
               @if (!col.viewOnly) {
+              @if (col.previewOnDisabled && isEditDisabled(row, col)) {
+              <button class="edit-btn" pTooltip="Click to preview this record" tooltipPosition="left"
+                (click)="onView(row)">
+                <lucide-angular [img]="eyeIcon" [size]="16" />
+              </button>
+              } @else {
               <button class="edit-btn" [disabled]="isEditDisabled(row, col)" [pTooltip]="
                               isEditDisabled(row, col)
                                 ? 'Now you can not edit this record'
@@ -114,6 +127,7 @@
                             " tooltipPosition="left" (click)="onEdit(row, col)">
                 <lucide-angular [img]="pencilIcon" [size]="16" />
               </button>
+              }
               }
             </div>
             }

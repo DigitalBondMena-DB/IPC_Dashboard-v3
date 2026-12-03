@@ -10,6 +10,7 @@ export interface ITableColumn {
   transform?: (value: unknown) => unknown;
   ignoreCanBeEdited?: boolean;
   ignoreCanBeEditedForToggle?: boolean;
+  previewOnDisabled?: boolean;
 }
 
 export interface ITableParams {

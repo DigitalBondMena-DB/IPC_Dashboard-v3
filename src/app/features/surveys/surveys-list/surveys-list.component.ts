@@ -61,6 +61,7 @@ export class SurveysListComponent {
       duplicate: true,
       customClass: 'justify-center',
       ignoreCanBeEditedForToggle: true,
+      previewOnDisabled: true,
     },
   ];
 
@@ -193,5 +194,9 @@ export class SurveysListComponent {
 
   onEdit(item: Record<string, unknown>) {
     this.router.navigate(['/survey/edit', item['id']]);
+  }
+
+  onPreview(item: Record<string, unknown>) {
+    this.router.navigate(['/survey/preview', item['id']]);
   }
 }

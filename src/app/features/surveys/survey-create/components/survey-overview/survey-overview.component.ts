@@ -6,6 +6,7 @@ import { OverviewHeaderComponent } from './components/overview-header/overview-h
 import { StructurePreviewComponent } from './components/structure-preview/structure-preview.component';
 import { HighRiskSummaryComponent } from './components/high-risk-summary/high-risk-summary.component';
 import { LogicSummaryComponent } from './components/logic-summary/logic-summary.component';
+import { BPageHeaderComponent } from '@/shared/components/b-page-header/b-page-header.component';
 import { LucideAngularModule, Loader2, AlertCircle, Check } from 'lucide-angular';
 
 @Component({
@@ -17,6 +18,7 @@ import { LucideAngularModule, Loader2, AlertCircle, Check } from 'lucide-angular
     StructurePreviewComponent,
     HighRiskSummaryComponent,
     LogicSummaryComponent,
+    BPageHeaderComponent,
     LucideAngularModule,
   ],
   templateUrl: './survey-overview.component.html',
@@ -26,6 +28,7 @@ export class SurveyOverviewComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   checkIcon = Check;
+  isPreview = !!this.route.snapshot.data['isPreview'];
   surveyId = computed(() => {
     const parentId = this.route.parent?.snapshot.paramMap.get('id');
     const id = this.route.snapshot.paramMap.get('id');

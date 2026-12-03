@@ -91,6 +91,14 @@ export default [
     ],
   },
   {
+    path: 'preview/:id',
+    data: { isPreview: true },
+    loadComponent: () =>
+      import('@features/surveys/survey-create/components/survey-overview/survey-overview.component').then(
+        (m) => m.SurveyOverviewComponent,
+      ),
+  },
+  {
     path: 'conditional-logic',
     loadChildren: () =>
       import(
